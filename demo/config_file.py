@@ -1,4 +1,5 @@
 # General
+default_scope = 'mmpose'
 default_hooks = dict(
     # time the data processing and model inference
     timer=dict(type='IterTimerHook'),
@@ -23,14 +24,15 @@ env_cfg = dict(
     cudnn_benchmark=False, # cudnn benchmark flag
     mp_cfg=dict(mp_start_method='fork', opencv_num_threads=0), # num of opencv threads
     dist_cfg=dict(backend='nccl')) # distributed training backend
-vis_backends = [dict(type='LocalVisBackend')] # visualizer backend
+vis_backends = [dict(type='TensorboardVisBackend')] # visualizer backend
 visualizer = dict( # Config of visualizer
     type='PoseLocalVisualizer',
-    vis_backends=[dict(type='LocalVisBackend')],
+    vis_backends=[dict(type='TensorboardVisBackend')],
     name='visualizer')
 log_processor = dict( # Format, interval to log
     type='LogProcessor', window_size=50, by_epoch=True, num_digits=6)
 log_level = 'INFO' # The level of logging
+
 
 
 backend_args = dict(backend='local') # data storage backend
@@ -78,7 +80,7 @@ val_dataloader = dict(
     persistent_workers=True, # workers will stay around (with their state) waiting for another call into that dataloader.
     drop_last=False,
     sampler=dict(type='DefaultSampler', shuffle=False), # data sampler
-    dataset=dict(
+    dataset=[dict(
         type=dataset_type , # name of dataset
         data_root=data_root, # root of dataset
         data_mode=data_mode, # type of the model
@@ -88,7 +90,7 @@ val_dataloader = dict(
         data_prefix=dict(img='/projects/kumar-lab/choij/mmpose/coco-format/images/'), # path to images
         test_mode=True,
         pipeline=test_pipeline
-    ))
+    )])
 test_dataloader = val_dataloader # use val as test by default
 
 
@@ -170,12 +172,11 @@ model = dict(
 
 
 
-val_evaluator = dict(
+val_evaluator = [dict(
     type='CocoMetric', # coco AP
-    ann_file='/projects/kumar-lab/choij/mmpose/coco-format/annotations/val_split.json') # path to annotation file
+    ann_file='/projects/kumar-lab/choij/mmpose/coco-format/annotations/val_split.json')] # path to annotation file
 test_evaluator = val_evaluator # use val as test by default
 
-test_cfg = None
+test_cfg = dict(interval=1)
 
-
-val_cfg = dict(interval=1)
+val_cfg = dict()
