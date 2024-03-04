@@ -39,6 +39,7 @@ pip install -r requirements/build.txt
 pip install numpy==1.21.6 --upgrade
 pip install mmengine
 pip install mmdet
+pip install tensorboard
 
 pip install --no-cache-dir -e .
 %environment
