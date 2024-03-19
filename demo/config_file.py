@@ -80,7 +80,7 @@ val_dataloader = dict(
     persistent_workers=True, # workers will stay around (with their state) waiting for another call into that dataloader.
     drop_last=False,
     sampler=dict(type='DefaultSampler', shuffle=False), # data sampler
-    dataset=[dict(
+    dataset=dict(
         type=dataset_type , # name of dataset
         data_root=data_root, # root of dataset
         data_mode=data_mode, # type of the model
@@ -90,14 +90,14 @@ val_dataloader = dict(
         metainfo=dict(from_file='/projects/kumar-lab/choij/mmpose/dataset/mouse_in_maze.py'),
         test_mode=True,
         pipeline=test_pipeline
-    )])
+    ))
 test_dataloader = val_dataloader # use val as test by default
 
 
 
 resume = False # resume checkpoints from a given path, the training will be resumed from the epoch when the checkpoint's is saved
 load_from = None # load models as a pre-trained model from a given path
-train_cfg = dict(by_epoch=True, max_epochs=210, val_interval=2) # max epochs of training, interval to validate
+train_cfg = dict(by_epoch=True, max_epochs=210, val_interval=10) # max epochs of training, interval to validate
 param_scheduler = [
     dict( # warmup strategy
         type='LinearLR', begin=0, end=500, start_factor=0.001, by_epoch=False),
