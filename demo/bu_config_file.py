@@ -1,128 +1,53 @@
-# General
-default_scope = 'mmpose'
-default_hooks = dict(
-    # time the data processing and model inference
-    timer=dict(type='IterTimerHook'),
-    # interval to print logs，50 iters by default
-    logger=dict(type='LoggerHook', interval=50),
-    # update lr according to the lr scheduler
-    param_scheduler=dict(type='ParamSchedulerHook'),
-    checkpoint=dict(
-        # interval to save ckpt
-        # e.g.
-        # save_best='coco/AP' means save the best ckpt according to coco/AP of CocoMetric
-        # save_best='PCK' means save the best ckpt according to PCK of PCKAccuracy
-        type='CheckpointHook', interval=1, save_best='coco/AP',
-        # rule to judge the metric
-        # 'greater' means the larger the better
-        # 'less' means the smaller the better
-        rule='greater'), # rule to judge the metric
-    sampler_seed=dict(type='DistSamplerSeedHook'),
-	visualization=dict(type="PoseVisualizationHook")
-) # set the distributed seed
-env_cfg = dict(
-    cudnn_benchmark=False, # cudnn benchmark flag
-    mp_cfg=dict(mp_start_method='fork', opencv_num_threads=0), # num of opencv threads
-    dist_cfg=dict(backend='nccl')) # distributed training backend
-vis_backends = [dict(type='TensorboardVisBackend')] # visualizer backend
-visualizer = dict( # Config of visualizer
-    type='PoseLocalVisualizer',
-    vis_backends=[dict(type='TensorboardVisBackend')],
-    name='visualizer')
-log_processor = dict( # Format, interval to log
-    type='LogProcessor', window_size=50, by_epoch=True, num_digits=6)
-log_level = 'INFO' # The level of logging
+_base_ = ['/mmpose/configs/_base_/default_runtime.py']
 
+# runtime
+train_cfg = dict(max_epochs=140, val_interval=140)
 
-backend_args = dict(backend='local') # data storage backend
-dataset_type = 'CocoDataset' # name of dataset
-data_mode = 'bottomup' # type of the model
-data_root = '/projects/kumar-lab/choij/mmpose/dataset/' # root of the dataset
- # config of codec，to generate targets and decode preds into coordinates
-codec = dict(
-    type='MSRAHeatmap', input_size=(192, 256), heatmap_size=(48, 64), sigma=2)
-train_pipeline = [ # data aug in training
-    dict(type='LoadImage', backend_args=backend_args), # image loading
-    dict(type='GetBBoxCenterScale'), # calculate center and scale of bbox
-    dict(type='RandomFlip', direction='horizontal'), # config of random flipping
-    dict(type='RandomHalfBody'), # config of half-body aug
-    dict(type='BottomupRandomAffine', input_size=codec['input_size']), # update inputs via transform matrix
-    dict(
-        type='GenerateTarget', # generate targets via transformed inputs
-        # typeof targets
-        encoder=codec), # get encoder from codec
-    dict(type='PackPoseInputs') # pack targets
-]
-test_pipeline = [ # data aug in testing
-    dict(type='LoadImage', backend_args=backend_args), # image loading
-    dict(type='BottomupRandomAffine', input_size=codec['input_size']), # update inputs via transform matrix
-    dict(type='PackPoseInputs') # pack targets
-]
-train_dataloader = dict(
-    batch_size=64, # batch size of each single GPU during training
-    num_workers=2, # workers to pre-fetch data for each single GPU
-    persistent_workers=True, # workers will stay around (with their state) waiting for another call into that dataloader.
-    sampler=dict(type='DefaultSampler', shuffle=True), # data sampler, shuffle in traning
-    dataset=dict(
-        type=dataset_type , # name of dataset
-        data_root=data_root, # root of dataset
-        data_mode=data_mode, # type of the model
-        ann_file='/projects/kumar-lab/choij/mmpose/coco-format/annotations/train_split.json', # path to annotation file
-        data_prefix=dict(img='/projects/kumar-lab/choij/mmpose/coco-format/images/'), # path to images
-        metainfo=dict(from_file='/projects/kumar-lab/choij/mmpose/dataset/mouse_in_maze.py'),
-        pipeline=train_pipeline
-    ))
-val_dataloader = dict(
-    batch_size=32, # batch size of each single GPU during validation
-    num_workers=2, # workers to pre-fetch data for each single GPU
-    persistent_workers=True, # workers will stay around (with their state) waiting for another call into that dataloader.
-    drop_last=False,
-    sampler=dict(type='DefaultSampler', shuffle=False), # data sampler
-    dataset=dict(
-        type=dataset_type , # name of dataset
-        data_root=data_root, # root of dataset
-        data_mode=data_mode, # type of the model
-        ann_file='/projects/kumar-lab/choij/mmpose/coco-format/annotations/val_split.json', # path to annotation file
-        # bbox_file='/projects/kumar-lab/choij/mmpose/coco-format/annotations/val_split.json', # bbox file use for evaluation, not sure if this is right?
-        data_prefix=dict(img='/projects/kumar-lab/choij/mmpose/coco-format/images/'), # path to images
-        metainfo=dict(from_file='/projects/kumar-lab/choij/mmpose/dataset/mouse_in_maze.py'),
-        test_mode=True,
-        pipeline=test_pipeline
-    ))
-test_dataloader = val_dataloader # use val as test by default
+# optimizer
+optim_wrapper = dict(optimizer=dict(
+    type='Adam',
+    lr=1e-3,
+))
 
-
-
-resume = False # resume checkpoints from a given path, the training will be resumed from the epoch when the checkpoint's is saved
-load_from = None # load models as a pre-trained model from a given path
-train_cfg = dict(by_epoch=True, max_epochs=210, val_interval=210) # max epochs of training, interval to validate
+# learning policy
 param_scheduler = [
-    dict( # warmup strategy
-        type='LinearLR', begin=0, end=500, start_factor=0.001, by_epoch=False),
-    dict( # scheduler
+    dict(
+        type='LinearLR', begin=0, end=500, start_factor=0.001,
+        by_epoch=False),  # warm-up
+    dict(
         type='MultiStepLR',
         begin=0,
-        end=210,
-        milestones=[170, 200],
+        end=140,
+        milestones=[90, 120],
         gamma=0.1,
         by_epoch=True)
 ]
-optim_wrapper = dict(optimizer=dict(type='Adam', lr=0.0005)) # optimizer and initial lr
-auto_scale_lr = dict(base_batch_size=512) # auto scale the lr according to batch size
 
+# automatically scaling LR based on the actual training batch size
+auto_scale_lr = dict(base_batch_size=80)
 
-# config of codec, if already defined in data configuration section, no need to define again
+# hooks
+default_hooks = dict(checkpoint=dict(save_best='coco/AP', rule='greater'))
+
+# codec settings
 codec = dict(
-    type='MSRAHeatmap', input_size=(192, 256), heatmap_size=(48, 64), sigma=2)
+    type='SPR',
+    input_size=(512, 512),
+    heatmap_size=(128, 128),
+    sigma=(4, 2),
+    minimal_diagonal_length=32**0.5,
+    generate_keypoint_heatmaps=True,
+    decode_max_instances=30)
 
+# model settings
 model = dict(
-    type='BottomupPoseEstimator', # Macro model structure
-    data_preprocessor=dict( # data normalization and channel transposition
+    type='BottomupPoseEstimator',
+    data_preprocessor=dict(
         type='PoseDataPreprocessor',
         mean=[123.675, 116.28, 103.53],
         std=[58.395, 57.12, 57.375],
         bgr_to_rgb=True),
-    backbone=dict( # config of backbone
+    backbone=dict(
         type='HRNet',
         in_channels=3,
         extra=dict(
@@ -149,32 +74,114 @@ model = dict(
                 num_branches=4,
                 block='BASIC',
                 num_blocks=(4, 4, 4, 4),
-                num_channels=(32, 64, 128, 256))),
+                num_channels=(32, 64, 128, 256),
+                multiscale_output=True)),
         init_cfg=dict(
-            type='Pretrained', # load pretrained weights to backbone
-            checkpoint='https://download.openmmlab.com/mmpose'
-            '/pretrain_models/hrnet_w32-36af842e.pth'),
+            type='Pretrained',
+            checkpoint='https://download.openmmlab.com/mmpose/'
+            'pretrain_models/hrnet_w32-36af842e.pth'),
     ),
-    head=dict( # config of head
-        type='HeatmapHead',
-        in_channels=32,
-        out_channels=2, # for my two keypoints (nose, butt)
-        deconv_out_channels=None,
-        loss=dict(type='KeypointMSELoss', use_target_weight=True), # config of loss function
-        decoder=codec), # get decoder from codec
+    neck=dict(
+        type='FeatureMapProcessor',
+        concat=True,
+    ),
+    head=dict(
+        type='DEKRHead',
+        in_channels=480,
+        num_keypoints=2,
+        heatmap_loss=dict(type='KeypointMSELoss', use_target_weight=True),
+        displacement_loss=dict(
+            type='SoftWeightSmoothL1Loss',
+            use_target_weight=True,
+            supervise_empty=False,
+            beta=1 / 9,
+            loss_weight=0.002,
+        ),
+        decoder=codec,
+        # This rescore net is adapted from the official repo.
+        # If you are not using the original COCO dataset for training,
+        # please make sure to remove the `rescore_cfg` item
+        rescore_cfg=dict(
+            in_channels=74,
+            norm_indexes=(5, 6),
+            init_cfg=dict(
+                type='Pretrained',
+                checkpoint='https://download.openmmlab.com/mmpose/'
+                'pretrain_models/kpt_rescore_coco-33d58c5c.pth')),
+    ),
     test_cfg=dict(
-        flip_test=True, # flag of flip test
-        flip_mode='heatmap', # heatmap flipping
-        shift_heatmap=True,  # shift the flipped heatmap several pixels to get a better performance
+        multiscale_test=False,
+        flip_test=True,
+        nms_dist_thr=0.05,
+        shift_heatmap=True,
+        align_corners=False))
+
+# enable DDP training when rescore net is used
+find_unused_parameters = True
+
+# base dataset settings
+dataset_type = 'CocoDataset'
+data_mode = 'bottomup'
+data_root = '/projects/kumar-lab/choij/mmpose/dataset/' # root of the dataset
+
+# pipelines
+train_pipeline = [
+    dict(type='LoadImage'),
+    dict(type='BottomupRandomAffine', input_size=codec['input_size']),
+    dict(type='RandomFlip', direction='horizontal'),
+    dict(type='GenerateTarget', encoder=codec),
+    dict(type='BottomupGetHeatmapMask'),
+    dict(type='PackPoseInputs'),
+]
+val_pipeline = [
+    dict(type='LoadImage'),
+    dict(
+        type='BottomupResize',
+        input_size=codec['input_size'],
+        size_factor=32,
+        resize_mode='expand'),
+    dict(
+        type='PackPoseInputs')
+]
+
+# data loaders
+train_dataloader = dict(
+    batch_size=10,
+    num_workers=2,
+    persistent_workers=True,
+    sampler=dict(type='DefaultSampler', shuffle=True),
+    dataset=dict(
+        type=dataset_type,
+        data_root=data_root,
+        data_mode=data_mode,
+        ann_file='/projects/kumar-lab/choij/mmpose/coco-format/annotations/train_split.json', # path to annotation file
+        data_prefix=dict(img='/projects/kumar-lab/choij/mmpose/coco-format/images/'), # path to images
+        metainfo=dict(from_file='/projects/kumar-lab/choij/mmpose/dataset/mouse_in_maze.py'),
+        pipeline=train_pipeline,
     ))
+val_dataloader = dict(
+    batch_size=1,
+    num_workers=1,
+    persistent_workers=True,
+    drop_last=False,
+    sampler=dict(type='DefaultSampler', shuffle=False, round_up=False),
+    dataset=dict(
+        type=dataset_type,
+        data_root=data_root,
+        data_mode=data_mode,
+        ann_file='/projects/kumar-lab/choij/mmpose/coco-format/annotations/val_split.json', # path to annotation file
+        data_prefix=dict(img='/projects/kumar-lab/choij/mmpose/coco-format/images/'), # path to images
+        metainfo=dict(from_file='/projects/kumar-lab/choij/mmpose/dataset/mouse_in_maze.py'),
+        test_mode=True,
+        pipeline=val_pipeline,
+    ))
+test_dataloader = val_dataloader
 
-
-
-val_evaluator = [dict(
-    type='CocoMetric', # coco AP
-    ann_file='/projects/kumar-lab/choij/mmpose/coco-format/annotations/val_split.json')] # path to annotation file
-test_evaluator = val_evaluator # use val as test by default
-
-test_cfg = dict(interval=1)
-
-val_cfg = dict()
+# evaluators
+val_evaluator = dict(
+    type='CocoMetric',
+    ann_file='/projects/kumar-lab/choij/mmpose/coco-format/annotations/val_split.json', # path to annotation file
+    nms_mode='none',
+    score_mode='keypoint',
+)
+test_evaluator = val_evaluator
