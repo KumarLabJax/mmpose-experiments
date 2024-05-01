@@ -15,7 +15,7 @@ mc_json_file = '/projects/kumar-lab/choij/mmpose/test-inference/compare-dlc-mmpo
 # Path to the mouse JSON file
 mouse_json_file = '/projects/kumar-lab/choij/mmpose/test-inference/compare-dlc-mmpose/segmented/vis_results/mouse_results_004-Maze0122_1_2023-09-20_01-00-00.json'
 
-with open(mc_json_file) as f:
+with open(mouse_json_file) as f:
     data = json.load(f)
 
 
@@ -41,6 +41,8 @@ frames = np.array(frames)
 nose_x = np.array(nose_x)
 nose_y = np.array(nose_y)
 nose_data = np.stack([frames,nose_x,nose_y]).T
+
+
 
 # Save data to HDF5
 hf.create_dataset("nose_prediction", data=nose_data)
