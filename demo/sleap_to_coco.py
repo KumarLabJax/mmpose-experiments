@@ -6,16 +6,16 @@ import matplotlib.pyplot as plt
 import skimage.io as io
 from pycocotools.coco import COCO
 
-labels = sleap.load_file("/projects/kumar-lab/choij/sleap-maze/mouse_only.slp")
+labels = sleap.load_file("/projects/kumar-lab/choij/sleap-maze/maze_only.slp")
 
 # base directory where all images are now located
-base_image_dir = "/projects/kumar-lab/choij/mmpose/coco-format/images"
+base_image_dir = "/projects/kumar-lab/choij/mmpose/coco-format/maze_corners/images"
 
 categories = [{
 	'id': 1,
 	'name': 'mouse',
 	'supercategory': 'animal',
-	'keypoints': ['nose', 'butt'],  # keypoints names here
+	'keypoints': ['corner_tl', 'corner_tr', 'corner_br', 'corner_bl'],  # keypoints names here
 	'skeleton': []  # connections between keypoints
 }]
 
@@ -46,27 +46,30 @@ for labeled_frame in labels:
 			"width": video_backend.width_
 		})
 		for instance in labeled_frame.instances:
-			nose_point = instance.points[0] # access the nose point
-			butt_point = instance.points[1] # access the butt point
-			keypoints = [nose_point.x, nose_point.y, 2,  # 2 which saus the keypoint is visible and labeled
-						 butt_point.x, butt_point.y, 2]
+			if not instance.points:  # Check if points is empty
+				print("Points are empty for instance. Skip")
+				continue  # Skip to the next iteration if points are empty
+			if len(instance.points) < 4:  # Check if there are less than 4 points
+				print("There aren't enough points for instance. Skip")
+				continue  # Skip to the next iteration if there aren't enough points
+			corner_tl = instance.points[0] # access the top left corner
+			corner_tr = instance.points[1] # access the top right corner
+			corner_br = instance.points[2] # access the bottom right corner
+			corner_bl = instance.points[3] # access the bottom left corner
+			keypoints = [corner_tl.x, corner_tl.y, 2,  # 2 which saus the keypoint is visible and labeled
+						 corner_tr.x, corner_tr.y, 2,
+						 corner_br.x, corner_br.y, 2,
+						 corner_bl.x, corner_bl.y, 2
+						 ]
 			# calculate the center between nose and butt points
-			center_x = (nose_point.x + butt_point.x)/2
-			center_y = (nose_point.y + butt_point.y)/2
-			# bounding box size HARDCODED. Might adjust if it doesn't fit the mouse nicely
-			bbox_width=150
-			bbox_height=150
-			# calculate the top left corner of the bounding box
-			bbox_x = center_x - bbox_width / 2
-			bbox_y = center_y - bbox_height / 2
 			annotations.append({
 				"id": annotation_id,
 				"image_id": image_id,
 				"category_id": 1, # category 1 just means mouse in my dataset.
 				"keypoints": keypoints,
 				"num_keypoints": len(keypoints) // 3,
-				"bbox": [bbox_x, bbox_y, bbox_width, bbox_height],
-				"area": bbox_width * bbox_height,
+				"bbox": [0, 400, 800, 800],
+				"area": 320000,
 				"iscrowd": 0
 			})
 			annotation_id += 1
@@ -80,14 +83,14 @@ coco_dataset = {
 }
 
 # write new dataset out to a json
-with open('/projects/kumar-lab/choij/mmpose/coco-format/annotations/train_labels.json', 'w') as f:
+with open('/projects/kumar-lab/choij/mmpose/coco-format/maze_corners/annotations/train_labels.json', 'w') as f:
 	json.dump(coco_dataset, f)
 
 
 
 
 # read in coco dataset with pycocotools
-coco = COCO('/projects/kumar-lab/choij/mmpose/coco-format/annotations/train_labels.json')
+coco = COCO('/projects/kumar-lab/choij/mmpose/coco-format/maze_corners/annotations/train_labels.json')
 
 categories = coco.loadCats(coco.getCatIds())
 category_names = [cat['name'] for cat in categories]
@@ -100,9 +103,9 @@ print('Number of annotations:', len(coco.getAnnIds()))
 
 
 # save visualizations
-visualization_dir = '/projects/kumar-lab/choij/mmpose/coco-format/visualizations'
+visualization_dir = '/projects/kumar-lab/choij/mmpose/coco-format/maze_corners/visualizations'
 os.makedirs(visualization_dir, exist_ok=True) 
-base_image_dir = "/projects/kumar-lab/choij/mmpose/coco-format/images"
+base_image_dir = "/projects/kumar-lab/choij/mmpose/coco-format/maze_corners/images"
 
 # This code block plots all of the keypoints and bounding boxes from the annotations
 for image_id in coco.getImgIds():
@@ -115,7 +118,7 @@ for image_id in coco.getImgIds():
 	# plot information
 	plt.figure(figsize=(8, 8))
 	plt.imshow(image); plt.axis('off')
-	coco.showAnns(anns, draw_bbox=True)
+	coco.showAnns(anns, draw_bbox=False)
 	# output file path
 	output_file_name = os.path.splitext(image_info["file_name"])[0] + '.png' 
 	output_path = os.path.join(visualization_dir, output_file_name)
