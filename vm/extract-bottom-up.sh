@@ -27,6 +27,7 @@ MAZE_CORNER_CHECKPOINT=/projects/kumar-lab/choij/mmpose/work_dirs/bu_maze_corner
 MOUSE_CONFIG=/projects/kumar-lab/choij/mmpose/bu_config_file.py
 MOUSE_CHECKPOINT=/projects/kumar-lab/choij/mmpose/work_dirs/bu/epoch_140.pth
 MMPOSE_IMG=/projects/kumar-lab/choij/mmpose/mmpose.sif
+BOTTOMUP_INFERENCE_SCRIPT=/projects/kumar-lab/choij/mmpose/bottomup_demo.py
 
 # Script is being run by a job in slurm and has been assigned a job ID
 # Basic function that retries a command up to 5 times
@@ -108,13 +109,15 @@ if [[ -n "${SLURM_JOB_ID}" ]]; then
 		MOUSE_JSON="results_${VIDEO_FILE_NO_FOLDER%.*}.json"
 
 		# downsampling video for lixit analysis using ffmpeg
-		retry singularity exec --nv -B/flashscratch -B/projects ${MMPOSE_IMG} ffmpeg -i ${WORK_DIR}/${FULL_VIDEO_FILE} -vf "select=not(mod(n\,40))" -vsync drop -vframes 100 -c:v mpeg4 -q 0 -y ${WORK_DIR}/${DOWNSAMPLED_VIDEO}
+		retry singularity exec --nv -B/flashscratch -B/projects ${MMPOSE_IMG} ffmpeg  -hide_banner -loglevel panic -i ${WORK_DIR}/${FULL_VIDEO_FILE} -vf "select=not(mod(n\,40))" -vsync drop -vframes 100 -c:v mpeg4 -q 0 -y ${WORK_DIR}/${DOWNSAMPLED_VIDEO}
 
 		echo "Maze corner inference"
-		retry singularity exec --nv -B/flashscratch -B/projects ${MMPOSE_IMG} python /mmpose/demo/bottomup_demo.py ${MAZE_CORNER_CONFIG} ${MAZE_CORNER_CHECKPOINT} --input ${WORK_DIR}/${DOWNSAMPLED_VIDEO} --output-root ${WORK_DIR}/maze_corners/ --save-predictions --show-kpt-idx 
+		mkdir --parents ${WORK_DIR}/maze_corners/
+		retry singularity exec --nv -B/flashscratch -B/projects ${MMPOSE_IMG} python ${BOTTOMUP_INFERENCE_SCRIPT} ${MAZE_CORNER_CONFIG} ${MAZE_CORNER_CHECKPOINT} --input ${WORK_DIR}/${DOWNSAMPLED_VIDEO} --output-root ${WORK_DIR}/maze_corners/ --save-predictions --show-kpt-idx 
 
 		echo "Mouse inference"
-		retry singularity exec --nv -B/flashscratch -B/projects ${MMPOSE_IMG} python /mmpose/demo/bottomup_demo.py ${MOUSE_CONFIG} ${MOUSE_CHECKPOINT} --input ${WORK_DIR}/${FULL_VIDEO_FILE} --output-root ${WORK_DIR}/mouse/ --save-predictions --show-kpt-idx 
+		mkdir --parents ${WORK_DIR}/mouse/
+		retry singularity exec --nv -B/flashscratch -B/projects ${MMPOSE_IMG} python ${BOTTOMUP_INFERENCE_SCRIPT} ${MOUSE_CONFIG} ${MOUSE_CHECKPOINT} --input ${WORK_DIR}/${FULL_VIDEO_FILE} --output-root ${WORK_DIR}/mouse/ --save-predictions --show-kpt-idx 
 		
 		echo "Processing predictions to h5"
 		retry echo singularity exec --nv -B/flashscratch -B/projects ${MMPOSE_IMG} python -u /projects/kumar-lab/choij/maze-batches/mmpose/batch-1-maze-analysis/extract-bu.py --video ${WORK_DIR}/${FULL_VIDEO_FILE} --corner ${WORK_DIR}/maze_corners/${MAZE_CORNERS_JSON} --mouse ${WORK_DIR}/mouse/${MOUSE_JSON}

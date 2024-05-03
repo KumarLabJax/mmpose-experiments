@@ -107,12 +107,8 @@ def main():
     assert args.input != ''
 
     output_file = None
-    if args.output_root:
-        mmengine.mkdir_or_exist(args.output_root)
-        output_file = os.path.join(args.output_root,
-                                   os.path.basename(args.input))
-        if args.input == 'webcam':
-            output_file += '.mp4'
+    # if args.output_root:
+    #     mmengine.mkdir_or_exist(args.output_root)
 
     if args.save_predictions:
         assert args.output_root != ''
@@ -207,7 +203,7 @@ def main():
 
         if video_writer:
             video_writer.release()
-
+ 
         cap.release()
 
     else:
