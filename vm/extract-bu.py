@@ -12,16 +12,20 @@ import pandas as pd
 import scipy
 from itertools import chain
 import argparse, sys
+import re,os
 
 def main(argv):
 	parser = argparse.ArgumentParser(description='Creates video with detections')
-	parser.add_argument('--config_path', help='Path to the configuration file', required=True)
-	parser.add_argument('--video', help='Path to folder with videos', required=True)
+	parser.add_argument('--video', help='Path to folder with video', required=True)
+	parser.add_argument('--corner', help='Path to corner json', required=True)
+	parser.add_argument('--mouse', help='Path to mouse json', required=True)
 	args = parser.parse_args()
 	# Path to the maze corners JSON file
-	mc_json_file = '/projects/kumar-lab/choij/mmpose/test-inference/compare-dlc-mmpose/segmented/vis_results/mc_results_004-Maze0122_1_2023-09-20_01-00-00.json'
+	# mc_json_file = '/projects/kumar-lab/choij/mmpose/test-inference/compare-dlc-mmpose/segmented/vis_results/mc_results_004-Maze0122_1_2023-09-20_01-00-00.json'
+	mc_json_file = args.corner
 	# Path to the mouse JSON file
-	mouse_json_file = '/projects/kumar-lab/choij/mmpose/test-inference/compare-dlc-mmpose/segmented/vis_results/mouse_results_004-Maze0122_1_2023-09-20_01-00-00.json'
+	# mouse_json_file = '/projects/kumar-lab/choij/mmpose/test-inference/compare-dlc-mmpose/segmented/vis_results/mouse_results_004-Maze0122_1_2023-09-20_01-00-00.json'
+	mouse_json_file = args.mouse
 
 	with open(mouse_json_file) as f:
 		data = json.load(f)
@@ -29,7 +33,7 @@ def main(argv):
 	with open(mc_json_file) as l:
 		data_mc = json.load(l)
 
-	outfile = '/projects/kumar-lab/choij/mmpose/test-inference/compare-dlc-mmpose/segmented/vis_results/test.h5'
+	outfile = re.sub(".avi",'_maze_output.h5',args.video)
 
 	hf = h5py.File(outfile, "w")
 
@@ -57,8 +61,6 @@ def main(argv):
 		probability_scores = tmp_inst[0]['keypoint_scores'][0]
 		scores.append(probability_scores)
 		all_lengths.append(length)
-
-
 
 	maze_tl_x = []
 	maze_tl_y = []
