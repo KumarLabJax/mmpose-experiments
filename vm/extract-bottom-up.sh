@@ -120,7 +120,7 @@ if [[ -n "${SLURM_JOB_ID}" ]]; then
 		retry singularity exec --nv -B/flashscratch -B/projects ${MMPOSE_IMG} python ${BOTTOMUP_INFERENCE_SCRIPT} ${MOUSE_CONFIG} ${MOUSE_CHECKPOINT} --input ${WORK_DIR}/${FULL_VIDEO_FILE} --output-root ${WORK_DIR}/mouse/ --save-predictions --show-kpt-idx 
 		
 		echo "Processing predictions to h5"
-		retry echo singularity exec --nv -B/flashscratch -B/projects ${MMPOSE_IMG} python -u /projects/kumar-lab/choij/maze-batches/mmpose/batch-1-maze-analysis/extract-bu.py --video ${WORK_DIR}/${FULL_VIDEO_FILE} --corner ${WORK_DIR}/maze_corners/${MAZE_CORNERS_JSON} --mouse ${WORK_DIR}/mouse/${MOUSE_JSON}
+		retry singularity exec --nv -B/flashscratch -B/projects ${MMPOSE_IMG} python -u /projects/kumar-lab/choij/maze-batches/mmpose/batch-1-maze-analysis/extract-bu.py --video ${WORK_DIR}/${FULL_VIDEO_FILE} --corner ${WORK_DIR}/maze_corners/${MAZE_CORNERS_JSON} --mouse ${WORK_DIR}/mouse/${MOUSE_JSON}
 		CUR_ERR_STATE=$?
 	fi
 
