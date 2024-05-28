@@ -1,4 +1,6 @@
-
+'''
+Script used to compare DLC, mmpose, and ground truth. Calculates PCK metrics and pixel errors. Requires all of the files to be in the common format from upstream scripts. Produces figure comparing PCK for nose-butt keypoints between DLC and mmpose.
+'''
 import pandas as pd
 import numpy as np
 import scipy
@@ -88,6 +90,19 @@ def calculate_pixel_error(gt_data, pred_data):
 
 
 def get_gt_body_lengths(gt_data):
+    """
+    Calculate the Euclidean distance between 'nose' and 'butt' keypoints for each frame.
+
+    This function computes the body lengths by calculating the Euclidean distance 
+    between the 'nose' and 'butt' keypoints in the ground truth data for each frame. 
+    The ground truth data should be a pandas DataFrame with the columns 'keypoint', 'pos_x', and 'pos_y'.
+    Args:
+        gt_data (pd.DataFrame): df containing ground truth keypoint data. 
+                                It must include columns 'keypoint', 'pos_x', and 'pos_y'.
+                                The 'keypoint' column should have entries for 'nose' and 'butt'.
+    Returns:
+        np.ndarray: An array of Euclidean distances representing the body lengths between 'nose' and 'butt' for each frame.
+    """
     gt_nose = gt_data[gt_data['keypoint'] == 'nose']
     gt_butt = gt_data[gt_data['keypoint'] == 'butt']
     gt_nose_x = gt_nose['pos_x']
@@ -111,6 +126,19 @@ dlc_errors = calculate_pixel_error(final_gt, final_dlc)
 mmpose_errors = calculate_pixel_error(final_gt, final_mmpose)
 
 def get_pck(gt_body_lengths, pred_error_distance, threshold, num_keypoints):
+    """
+    Calculates pck for predicted keypoints against the ground truth.
+
+    This function calculates if a keypoint is within a given range (correct) or not (incorrect). 
+    It returns a value for number of correct and incorrect.
+    Args:
+        gt_body_lengths: This is calculated in a previous step and is an array of the body lengths per frame
+        pred_error_distance: This is the pixel error distance that was calculated for one of the prediction models
+        threshold: This value is multiplied by the body length to give a normalized threshold for the correct and incorrect values
+        num_keypoints: The number of keypoints (will probabaly be 2, 4, or 6)
+    Returns:
+        correct, incorrect: Sums of counts of correct and incorrect keypoint predictions
+    """
     repeated_body_lengths = np.repeat(gt_body_lengths, num_keypoints)
     correct = 0
     incorrect = 0
@@ -158,6 +186,19 @@ dlc_nb_pck
 
 
 def compute_pck_for_thresholds(gt_body_lengths, pred_error_distance, num_keypoints, thresholds):
+    """
+    Compute pck for a range of thresholds (0.1 0.2 etc until 1.0).
+
+    This will be used to plot the pcks across a range.
+    Args:
+        gt_body_lengths: This is calculated in a previous step and is an array of the body lengths per frame
+        pred_error_distance: This is the pixel error distance that was calculated for one of the prediction models
+        num_keypoints: The number of keypoints (will probabaly be 2, 4, or 6)
+        thresholds: These values are multiplied by the body length to give a normalized threshold for the correct and incorrect values. 
+                    There are multiple threshold values.
+    Returns:
+        pck_values: list of pck values for all thresholds
+    """
     pck_values = []
     for threshold in thresholds:
         correct, incorrect = get_pck(gt_body_lengths, pred_error_distance, threshold, num_keypoints)
