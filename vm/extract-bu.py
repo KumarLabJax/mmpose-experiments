@@ -119,3 +119,7 @@ def main(argv):
 
 	# Close the HDF5 file
 	hf.close()
+
+
+if __name__ == '__main__':
+	main(sys.argv[1:])
