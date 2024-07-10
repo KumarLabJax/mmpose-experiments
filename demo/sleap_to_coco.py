@@ -28,21 +28,21 @@ print('Number of annotations:', len(bbox.getAnnIds()))
 # bbox information into a dataframe
 data = []
 for image_id in image_ids:
-    image_info = bbox.loadImgs(image_id)[0]
-    annIds = bbox.getAnnIds(imgIds=image_info['id'], iscrowd=None)
-    anns = bbox.loadAnns(annIds)
-    for ann in anns:
-        data.append({
-            'image_id': image_info['id'],
-            'file_name': image_info['file_name'],
-            'width': image_info['width'],
-            'height': image_info['height'],
-            'ann_id': ann['id'],
-            'category_id': ann['category_id'],
-            'bbox': ann['bbox'],
-            'area': ann['area'],
-            'iscrowd': ann['iscrowd']
-        })
+	image_info = bbox.loadImgs(image_id)[0]
+	annIds = bbox.getAnnIds(imgIds=image_info['id'], iscrowd=None)
+	anns = bbox.loadAnns(annIds)
+	for ann in anns:
+		data.append({
+			'image_id': image_info['id'],
+			'file_name': image_info['file_name'],
+			'width': image_info['width'],
+			'height': image_info['height'],
+			'ann_id': ann['id'],
+			'category_id': ann['category_id'],
+			'bbox': ann['bbox'],
+			'area': ann['area'],
+			'iscrowd': ann['iscrowd']
+		})
 
 
 df_bbox = pd.DataFrame(data)
@@ -67,32 +67,32 @@ categories = [{
 annotations = []
 annotation_id = 1
 for labeled_frame in labels:
-    video_backend = labeled_frame.video.backend
-    frame_idx = labeled_frame.frame_idx
-    if video_backend.filenames and 0 <= frame_idx < len(video_backend.filenames):
-        original_path = video_backend.filenames[frame_idx]
-        original_folder, original_file_name = os.path.split(original_path)
-        video_folder_name = os.path.basename(original_folder)
-        new_file_name = f"{video_folder_name}_{original_file_name}"
-        frame_specific_path = os.path.join(base_image_dir, new_file_name)
-        for instance in labeled_frame.instances:
-            if not instance.points:
-                print("Points are empty for instance. Skip")
-                continue
-            if len(instance.points) < 2:
-                print("There aren't enough points for instance. Skip")
-                continue
-            points_data = {}
-            for i, point in enumerate(instance.points):
-                points_data[f"point_{i}_x"] = point.x
-                points_data[f"point_{i}_y"] = point.y
-            annotation_entry = {
-                "annotation_id": annotation_id,
-                "file_name": new_file_name,
-            }
-            annotation_entry.update(points_data)
-            annotations.append(annotation_entry)
-            annotation_id += 1
+	video_backend = labeled_frame.video.backend
+	frame_idx = labeled_frame.frame_idx
+	if video_backend.filenames and 0 <= frame_idx < len(video_backend.filenames):
+		original_path = video_backend.filenames[frame_idx]
+		original_folder, original_file_name = os.path.split(original_path)
+		video_folder_name = os.path.basename(original_folder)
+		new_file_name = f"{video_folder_name}_{original_file_name}"
+		frame_specific_path = os.path.join(base_image_dir, new_file_name)
+		for instance in labeled_frame.instances:
+			if not instance.points:
+				print("Points are empty for instance. Skip")
+				continue
+			if len(instance.points) < 2:
+				print("There aren't enough points for instance. Skip")
+				continue
+			points_data = {}
+			for i, point in enumerate(instance.points):
+				points_data[f"point_{i}_x"] = point.x
+				points_data[f"point_{i}_y"] = point.y
+			annotation_entry = {
+				"annotation_id": annotation_id,
+				"file_name": new_file_name,
+			}
+			annotation_entry.update(points_data)
+			annotations.append(annotation_entry)
+			annotation_id += 1
 
 
 df_keypoints = pd.DataFrame(annotations)
@@ -101,43 +101,45 @@ combined_df = pd.merge(left=df_bbox_mouse, right=df_keypoints,left_on='file_name
 # Initialize lists and variables
 images = []
 annotations = []
+annotatation_id = 0
 # Process each row in combined_df
 for index, row in combined_df.iterrows():
-    final_keypoints = [
-        row['point_0_x'], row['point_0_y'], 2,
-        row['point_1_x'], row['point_1_y'], 2
-    ]
-    annotations.append({
-        "id": int(row['annotation_id']),  # Convert to int for JSON compatibility
-        "image_id": int(row['image_id']),  # Convert to int for JSON compatibility
-        "category_id": 1,  # Convert to int for JSON compatibility
-        "keypoints": final_keypoints,
-        # "num_keypoints": len(final_keypoints) // 3,
-        "num_keypoints": 2,
-        "bbox": [row['bbox_x'], row['bbox_y'], row['bbox_width'], row['bbox_height']],
-        "area": float(row['area']),  # Convert to float for JSON compatibility
-        "iscrowd": int(row['iscrowd'])  # Convert to int for JSON compatibility
-    })
-    # Collect unique images (assuming images are repeated in annotations)
-    if row['image_id'] not in images:
-        images.append({
-            "id": int(row['image_id']),  # Convert to int for JSON compatibility
-            "file_name": row['file_name'],
-            "width": int(row['width']),  # Convert to int for JSON compatibility
-            "height": int(row['height'])  # Convert to int for JSON compatibility
-        })
+	final_keypoints = [
+		row['point_0_x'], row['point_0_y'], 2,
+		row['point_1_x'], row['point_1_y'], 2
+	]
+	annotations.append({
+		"id": annotation_id,  # Convert to int for JSON compatibility
+		"image_id": int(row['image_id']),  # Convert to int for JSON compatibility
+		"category_id": 1,  # Convert to int for JSON compatibility
+		"keypoints": final_keypoints,
+		# "num_keypoints": len(final_keypoints) // 3,
+		"num_keypoints": 2,
+		"bbox": [row['bbox_x'], row['bbox_y'], row['bbox_width'], row['bbox_height']],
+		"area": float(row['area']),  # Convert to float for JSON compatibility
+		"iscrowd": int(row['iscrowd'])  # Convert to int for JSON compatibility
+	})
+	# Collect unique images (assuming images are repeated in annotations)
+	if row['image_id'] not in images:
+		images.append({
+			"id": int(row['image_id']),  # Convert to int for JSON compatibility
+			"file_name": row['file_name'],
+			"width": int(row['width']),  # Convert to int for JSON compatibility
+			"height": int(row['height'])  # Convert to int for JSON compatibility
+		})
+	annotation_id += 1
 
 # Create COCO dataset
 coco_dataset = {
-    "images": images,
-    "annotations": annotations,
-    "categories": categories
+	"images": images,
+	"annotations": annotations,
+	"categories": categories
 }
 
 # Write COCO dataset to JSON file
 json_file_path = '/projects/kumar-lab/choij/mmpose/coco-format/annotations/all_labels.json'
 with open(json_file_path, 'w') as f:
-    json.dump(coco_dataset, f, indent=4)  # Use indent for pretty formatting
+	json.dump(coco_dataset, f, indent=4)  # Use indent for pretty formatting
 
 
 
