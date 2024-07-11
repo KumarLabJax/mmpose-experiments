@@ -156,6 +156,11 @@ def nose_butt_extract(final_df):
     return nose_butt
 
 
+def maze_corners_extract(final_df):
+    maze_corners = final_df[final_df['keypoint']!='nose']
+    maze_corners = maze_corners[maze_corners['keypoint']!='butt']
+    return maze_corners
+
 
 def compute_pck_for_thresholds(gt_body_lengths, pred_error_distance, num_keypoints, thresholds):
     """

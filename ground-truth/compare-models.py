@@ -16,6 +16,7 @@ bu_dekr = str(prefix_df_locations) + 'bu_dekr_mmpose_all_data.csv'
 
 final_gt = read_in_data(gt)
 gt_nose_butt = nose_butt_extract(final_gt)
+gt_maze_corners = maze_corners_extract(final_gt)
 # need the body lengths for a pck comparison
 body_lengths = get_gt_body_lengths(final_gt)
 
@@ -29,6 +30,7 @@ model_names = ['dlc', 'td_yolo_hrnet', 'bu_dekr']
 
 results_pck = []
 results_pixel = []
+results_mc_pixel = []
 # thresholds for pck computation
 thresholds = np.arange(0.1, 1.1, 0.1)
 # plot for pixel distance instead of % body length
@@ -44,13 +46,19 @@ for model_name, final_model in zip(model_names, all_models):
     # compute PCK values for the range of thresholds
     nb_pcks = compute_pck_for_thresholds(body_lengths, nb_error, 2, thresholds)
     nb_pck_pixel = compute_pck_for_kpt_distance(pixel_distances, nb_error, 2, ones)
+    maze_corners = maze_corners_extract(final_model)
+    mc_error = calculate_pixel_error(gt_maze_corners, maze_corners)
+    mc_pck_pixel = compute_pck_for_kpt_distance(pixel_distances, mc_error, 4, ones)
     for i, threshold in enumerate(thresholds):
         results_pck.append({'Threshold':threshold, 'PCK':nb_pcks[i], 'Model': model_name})
-        results_pixel.append({'Pixel Error Distance':threshold, 'PCK':nb_pck_pixel[i], 'Model': model_name})
+    for i, pixel_distance in enumerate(pixel_distances):
+        results_pixel.append({'Threshold':pixel_distance, 'PCK':nb_pck_pixel[i], 'Model': model_name})
+        results_mc_pixel.append({'Threshold':pixel_distance, 'PCK':mc_pck_pixel[i], 'Model': model_name})
 
 
 pck_df = pd.DataFrame(results_pck)
 pixel_df = pd.DataFrame(results_pixel)
+pixel_mc_df = pd.DataFrame(results_mc_pixel)
 
 # plot the pck threshold
 plot_pck = (
@@ -63,13 +71,25 @@ plot_pck = (
 )
 
 plot_pixel = (
-    p9.ggplot(pixel_df, p9.aes(x='Pixel Error Distance', y='PCK', color='Model')) +
+    p9.ggplot(pixel_df, p9.aes(x='Threshold', y='PCK', color='Model')) +
     p9.geom_line() +
     p9.geom_point() +
-    p9.labs(x='Threshold', y='PCK') +
+    p9.labs(x='Pixel', y='PCK') +
     p9.ggtitle('PCK vs. threshold of pixel distance for nose-butt keypoints') +
     p9.theme_bw()
 )
 
+
+plot_mc_pixel = (
+    p9.ggplot(pixel_mc_df, p9.aes(x='Threshold', y='PCK', color='Model')) +
+    p9.geom_line() +
+    p9.geom_point() +
+    p9.labs(x='Pixel', y='PCK') +
+    p9.ggtitle('PCK vs. threshold of pixel distance for maze corner keypoints') +
+    p9.theme_bw()
+)
+
+
 plot_pck.save('pck_thresholds.png')
 plot_pixel.save('pixel_threshold.png')
+plot_mc_pixel.save('pixel_maze_corners.png')
