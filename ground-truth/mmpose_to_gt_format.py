@@ -8,6 +8,8 @@ mouse_json_file = '/projects/kumar-lab/choij/maze-gt-evaluation/frames/results/r
 
 maze_corners_json_file = '/projects/kumar-lab/choij/maze-gt-evaluation/frames/results/results_corners_ground_truth.json'
 
+model_name = 'bu_dekr'
+
 # Opening the prediction file
 with open(mouse_json_file) as f:
     data_mouse = json.load(f)
@@ -31,8 +33,8 @@ for instance in data_mouse['instance_info']:
     butt_y = butt_kpt[1]
     probability_scores_nose = tmp_inst[0]['keypoint_scores'][0]
     probability_scores_butt = tmp_inst[0]['keypoint_scores'][1]
-    full_df.append(pd.DataFrame({'frame': [formatted_frame_id], 'keypoint': ['nose'], 'probability': [probability_scores_nose], 'pos_x': [nose_x], 'pos_y': [nose_y], 'model': ['mmpose']}))
-    full_df.append(pd.DataFrame({'frame': [formatted_frame_id], 'keypoint': ['butt'], 'probability': [probability_scores_butt], 'pos_x': [butt_x], 'pos_y': [butt_y], 'model': ['mmpose']}))
+    full_df.append(pd.DataFrame({'frame': [formatted_frame_id], 'keypoint': ['nose'], 'probability': [probability_scores_nose], 'pos_x': [nose_x], 'pos_y': [nose_y], 'model': [model_name]}))
+    full_df.append(pd.DataFrame({'frame': [formatted_frame_id], 'keypoint': ['butt'], 'probability': [probability_scores_butt], 'pos_x': [butt_x], 'pos_y': [butt_y], 'model': [model_name]}))
 
 
 for corner_instance in data_corners['instance_info']:
@@ -56,11 +58,11 @@ for corner_instance in data_corners['instance_info']:
     probability_scores_tr = tmp_inst_corner[0]['keypoint_scores'][1]
     probability_scores_br = tmp_inst_corner[0]['keypoint_scores'][2]
     probability_scores_bl = tmp_inst_corner[0]['keypoint_scores'][3]
-    full_df.append(pd.DataFrame({'frame': [formatted_frame_id], 'keypoint': ['maze_corner_tl'], 'probability': [probability_scores_tl], 'pos_x': [tl_x], 'pos_y': [tl_y], 'model': ['mmpose']}))
-    full_df.append(pd.DataFrame({'frame': [formatted_frame_id], 'keypoint': ['maze_corner_tr'], 'probability': [probability_scores_tr], 'pos_x': [tr_x], 'pos_y': [tr_y], 'model': ['mmpose']}))
-    full_df.append(pd.DataFrame({'frame': [formatted_frame_id], 'keypoint': ['maze_corner_br'], 'probability': [probability_scores_br], 'pos_x': [br_x], 'pos_y': [br_y], 'model': ['mmpose']}))
-    full_df.append(pd.DataFrame({'frame': [formatted_frame_id], 'keypoint': ['maze_corner_bl'], 'probability': [probability_scores_bl], 'pos_x': [bl_x], 'pos_y': [bl_y], 'model': ['mmpose']}))
+    full_df.append(pd.DataFrame({'frame': [formatted_frame_id], 'keypoint': ['maze_corner_tl'], 'probability': [probability_scores_tl], 'pos_x': [tl_x], 'pos_y': [tl_y], 'model': [model_name]}))
+    full_df.append(pd.DataFrame({'frame': [formatted_frame_id], 'keypoint': ['maze_corner_tr'], 'probability': [probability_scores_tr], 'pos_x': [tr_x], 'pos_y': [tr_y], 'model': [model_name]}))
+    full_df.append(pd.DataFrame({'frame': [formatted_frame_id], 'keypoint': ['maze_corner_br'], 'probability': [probability_scores_br], 'pos_x': [br_x], 'pos_y': [br_y], 'model': [model_name]}))
+    full_df.append(pd.DataFrame({'frame': [formatted_frame_id], 'keypoint': ['maze_corner_bl'], 'probability': [probability_scores_bl], 'pos_x': [bl_x], 'pos_y': [bl_y], 'model': [model_name]}))
 
 
 full_df_concat = pd.concat(full_df).reset_index(drop=True)
-full_df_concat.to_csv('mmpose_all_data.csv',index=False)
+full_df_concat.to_csv('/projects/kumar-lab/choij/maze-gt-evaluation/gt-data-frames/' + str(model_name) + '_mmpose_all_data.csv',index=False)
