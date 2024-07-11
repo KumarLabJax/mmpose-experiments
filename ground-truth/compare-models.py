@@ -25,45 +25,36 @@ final_td_yolo_hrnet = read_in_data(td_yolo_hrnet)
 final_bu_dekr = read_in_data(bu_dekr)
 
 all_models = [final_dlc, final_td_yolo_hrnet, final_bu_dekr]
+model_names = ['dlc', 'td_yolo_hrnet', 'bu_dekr']
 
-
-# Calculate pixel errors for DLC
-dlc_errors = calculate_pixel_error(final_gt, final_dlc)
-# Calculate pixel errors for mmpose networks
-td_yolo_hrnet_errors = calculate_pixel_error(final_gt, final_td_yolo_hrnet)
-bu_dekr_errors = calculate_pixel_error(final_gt, final_bu_dekr)
-
-
-# extract out just the nose and butts for each model to look at pck specifically for nose-butt
-dlc_nose_butt = nose_butt_extract(final_dlc)
-td_yolo_hrnet_nose_butt = nose_butt_extract(final_td_yolo_hrnet)
-bu_dekr_nose_butt = nose_butt_extract(final_bu_dekr)
-
-
-# get pixel errors to be able to then calculate pck after
-dlc_nb_error = calculate_pixel_error(gt_nose_butt, dlc_nose_butt)
-td_yolo_hrnet_nb_error = calculate_pixel_error(gt_nose_butt, td_yolo_hrnet_nose_butt)
-bu_dekr_nb_error = calculate_pixel_error(gt_nose_butt, bu_dekr_nose_butt)
-
-
-
+results_pck = []
+results_pixel = []
 # thresholds for pck computation
 thresholds = np.arange(0.1, 1.1, 0.1)
-# Compute PCK values for dlc and mmpose for the range of thresholds
-dlc_nb_pcks = compute_pck_for_thresholds(body_lengths, dlc_nb_error, 2, thresholds)
-td_yolo_hrnet_nb_pcks = compute_pck_for_thresholds(body_lengths, td_yolo_hrnet_nb_error, 2, thresholds)
-bu_dekr_nb_pcks = compute_pck_for_thresholds(body_lengths, bu_dekr_nb_error, 2, thresholds)
+# plot for pixel distance instead of % body length
+ones = np.ones((1,163))
+pixel_distances = np.arange(10, 110, 10)
+for model_name, final_model in zip(model_names, all_models):
+    # calculate pixel errors
+    errors = calculate_pixel_error(final_gt, final_model)
+    # extract out just the nose and butts for each model to look at pck specifically for nose-butt
+    nose_butt = nose_butt_extract(final_model)
+    # get pixel errors to be able to then calculate pck after
+    nb_error = calculate_pixel_error(gt_nose_butt, nose_butt)
+    # compute PCK values for the range of thresholds
+    nb_pcks = compute_pck_for_thresholds(body_lengths, nb_error, 2, thresholds)
+    nb_pck_pixel = compute_pck_for_kpt_distance(pixel_distances, nb_error, 2, ones)
+    for i, threshold in enumerate(thresholds):
+        results_pck.append({'Threshold':threshold, 'PCK':nb_pcks[i], 'Model': model_name})
+        results_pixel.append({'Pixel Error Distance':threshold, 'PCK':nb_pck_pixel[i], 'Model': model_name})
 
-# Combine results into a DataFrame
-df = pd.DataFrame({
-    'Threshold': np.tile(thresholds, 3),  # Adjust the number based on the number of models
-    'PCK': np.concatenate([dlc_nb_pcks, td_yolo_hrnet_nb_pcks, bu_dekr_nb_pcks]),
-    'Model': ['dlc'] * len(thresholds) + ['td_yolo_hrnet'] * len(thresholds) + ['bu_dekr'] * len(thresholds)
-})
 
-# Plot using plotnine
-plot = (
-    p9.ggplot(df, p9.aes(x='Threshold', y='PCK', color='Model')) +
+pck_df = pd.DataFrame(results_pck)
+pixel_df = pd.DataFrame(results_pixel)
+
+# plot the pck threshold
+plot_pck = (
+    p9.ggplot(pck_df, p9.aes(x='Threshold', y='PCK', color='Model')) +
     p9.geom_line() +
     p9.geom_point() +
     p9.labs(x='Threshold', y='PCK') +
@@ -71,28 +62,8 @@ plot = (
     p9.theme_bw()
 )
 
-# Save the plot
-plot.save('pck_thresholds.png')
-
-
-
-
-# plot for pixel distance instead of % body length
-ones = np.ones((1,163))
-pixel_distances = np.arange(10, 110, 10)
-dlc_nb_pck_pixel = compute_pck_for_kpt_distance(pixel_distances, dlc_nb_error, 2, ones)
-td_yolo_hrnet_nb_pck_pixel = compute_pck_for_kpt_distance(pixel_distances, td_yolo_hrnet_nb_error, 2, ones)
-bu_dekr_nb_pck_pixel = compute_pck_for_kpt_distance(pixel_distances, bu_dekr_nb_error, 2, ones)
-
-
-df_pixel = pd.DataFrame({
-    'Pixel Error Distance': np.tile(pixel_distances, 3),
-    'PCK': np.concatenate([dlc_nb_pck_pixel, td_yolo_hrnet_nb_pck_pixel, bu_dekr_nb_pck_pixel]),
-    'Model': ['dlc'] * len(thresholds) + ['td_yolo_hrnet'] * len(thresholds) + ['bu_dekr'] * len(thresholds)
-})
-
 plot_pixel = (
-    p9.ggplot(df_pixel, p9.aes(x='Pixel Error Distance', y='PCK', color='Model')) +
+    p9.ggplot(pixel_df, p9.aes(x='Pixel Error Distance', y='PCK', color='Model')) +
     p9.geom_line() +
     p9.geom_point() +
     p9.labs(x='Threshold', y='PCK') +
@@ -100,5 +71,5 @@ plot_pixel = (
     p9.theme_bw()
 )
 
-
+plot_pck.save('pck_thresholds.png')
 plot_pixel.save('pixel_threshold.png')
