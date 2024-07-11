@@ -7,8 +7,8 @@ import skimage.io as io
 from pycocotools.coco import COCO
 import pandas as pd
 
-# labels = sleap.load_file("/projects/kumar-lab/choij/sleap-maze/maze_only.slp")
-labels = sleap.load_file("/projects/kumar-lab/choij/sleap-maze/mouse_only.slp")
+labels = sleap.load_file("/projects/kumar-lab/choij/sleap-maze/maze_only.slp")
+# labels = sleap.load_file("/projects/kumar-lab/choij/sleap-maze/mouse_only.slp")
 
 # base directory where all images are now located
 base_image_dir = "/projects/kumar-lab/choij/mmpose/coco-format/maze_corners/images"
@@ -58,7 +58,7 @@ categories = [{
 	'id': 1,
 	'name': 'mouse',
 	'supercategory': 'animal',
-	'keypoints': ['nose', 'butt'],  # keypoints names here
+	'keypoints': ['corner_tl', 'corner_tr', 'corner_br', 'corner_bl'],  # keypoints names here
 	'skeleton': []  # connections between keypoints
 }]
 
@@ -79,7 +79,7 @@ for labeled_frame in labels:
 			if not instance.points:
 				print("Points are empty for instance. Skip")
 				continue
-			if len(instance.points) < 2:
+			if len(instance.points) < 4:
 				print("There aren't enough points for instance. Skip")
 				continue
 			points_data = {}
@@ -96,7 +96,7 @@ for labeled_frame in labels:
 
 
 df_keypoints = pd.DataFrame(annotations)
-combined_df = pd.merge(left=df_bbox_mouse, right=df_keypoints,left_on='file_name', right_on='file_name', how='inner')
+combined_df = pd.merge(left=df_bbox_maze, right=df_keypoints,left_on='file_name', right_on='file_name', how='inner')
 
 # Initialize lists and variables
 images = []
@@ -106,7 +106,9 @@ annotatation_id = 0
 for index, row in combined_df.iterrows():
 	final_keypoints = [
 		row['point_0_x'], row['point_0_y'], 2,
-		row['point_1_x'], row['point_1_y'], 2
+		row['point_1_x'], row['point_1_y'], 2,
+		row['point_2_x'], row['point_2_y'], 2,
+		row['point_3_x'], row['point_3_y'], 2
 	]
 	annotations.append({
 		"id": annotation_id,  # Convert to int for JSON compatibility
@@ -114,7 +116,7 @@ for index, row in combined_df.iterrows():
 		"category_id": 1,  # Convert to int for JSON compatibility
 		"keypoints": final_keypoints,
 		# "num_keypoints": len(final_keypoints) // 3,
-		"num_keypoints": 2,
+		"num_keypoints": 4,
 		"bbox": [row['bbox_x'], row['bbox_y'], row['bbox_width'], row['bbox_height']],
 		"area": float(row['area']),  # Convert to float for JSON compatibility
 		"iscrowd": int(row['iscrowd'])  # Convert to int for JSON compatibility
@@ -137,14 +139,14 @@ coco_dataset = {
 }
 
 # Write COCO dataset to JSON file
-json_file_path = '/projects/kumar-lab/choij/mmpose/coco-format/annotations/all_labels.json'
+json_file_path = '/projects/kumar-lab/choij/mmpose/coco-format/maze_corners/annotations/all_labels.json'
 with open(json_file_path, 'w') as f:
 	json.dump(coco_dataset, f, indent=4)  # Use indent for pretty formatting
 
 
 
 # read in coco dataset with pycocotools
-coco = COCO('/projects/kumar-lab/choij/mmpose/coco-format/annotations/all_labels.json')
+coco = COCO('/projects/kumar-lab/choij/mmpose/coco-format/maze_corners/annotations/all_labels.json')
 
 categories = coco.loadCats(coco.getCatIds())
 category_names = [cat['name'] for cat in categories]
@@ -157,7 +159,7 @@ print('Number of annotations:', len(coco.getAnnIds()))
 
 
 # save visualizations
-visualization_dir = '/projects/kumar-lab/choij/mmpose/coco-format/vis'
+visualization_dir = '/projects/kumar-lab/choij/mmpose/coco-format/maze_corners//vis'
 os.makedirs(visualization_dir, exist_ok=True) 
 base_image_dir = "/projects/kumar-lab/choij/mmpose/coco-format/images"
 
