@@ -7,7 +7,7 @@
 #SBATCH --cpus-per-task=6
 #SBATCH --gres=gpu:1
 #SBATCH --qos=training
-#SBATCH --mem=64G
+#SBATCH --mem=128G
 #SBATCH --mail-user=jaycee.choi@jax.org
 #SBATCH --mail-type=END
 

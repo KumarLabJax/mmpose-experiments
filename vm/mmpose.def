@@ -1,10 +1,10 @@
 Bootstrap: docker
-From: pytorch/pytorch:2.0.0-cuda11.7-cudnn8-devel
+From: pytorch/pytorch:2.3.1-cuda12.1-cudnn8-devel
 Stage: spython-base
 
 %post
-PYTORCH="2.0.0"
-CUDA="11.7"
+PYTORCH="2.3.1"
+CUDA="12.1"
 CUDNN="8"
 
 
@@ -17,7 +17,7 @@ CMAKE_PREFIX_PATH="$(dirname $(which conda))/../"
 # apt-key adv --fetch-keys https://developer.download.nvidia.com/compute/machine-learning/repos/ubuntu1804/x86_64/7fa2af80.pub
 
 apt-get update && apt-get install -y git ninja-build libglib2.0-0 libsm6 libxrender-dev libxext6 libgl1-mesa-glx\
-&& apt-get clean \
+&& apt-get   \
 && rm -rf /var/lib/apt/lists/*
 
 # Install xtcocotools
@@ -26,7 +26,7 @@ pip install xtcocotools
 
 # Install MMCV
 pip install --no-cache-dir --upgrade pip wheel setuptools
-pip install --no-cache-dir mmcv==2.1.0 -f https://download.openmmlab.com/mmcv/dist/cu117/torch2.0.0/index.html
+pip install --no-cache-dir mmcv==2.2.0 -f https://download.openmmlab.com/mmcv/dist/cu121/torch2.3/index.html
 
 # Install MMPose
 conda clean --all
@@ -36,10 +36,15 @@ cd /mmpose
 mkdir -p /mmpose/data
 FORCE_CUDA="1"
 pip install -r requirements/build.txt
-pip install numpy==1.21.6 --upgrade
+# pip install numpy==1.21.6 --upgrade
 pip install mmengine
+
+# Changing max allowed version changing mmdet to work with 2.2.0 in mmcv (was not compatible 2024/06. Outlined in link below)
+# https://github.com/open-mmlab/mmcv/issues/3096
 pip install mmdet
-pip install tensorboard
+sed -i 's:2\.2\.0:2.2.1:' /opt/conda/lib/python3.10/site-packages/mmdet/__init__.py
+
+pip install tensorboard h5py pandas
 
 pip install --no-cache-dir -e .
 %environment
