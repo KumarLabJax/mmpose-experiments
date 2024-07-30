@@ -1,4 +1,4 @@
-_base_ = ['../_base_/schedules/schedule_1x.py', '../_base_/default_runtime.py']
+_base_ = ['/projects/kumar-lab/choij/mmpose/mmdetection/configs/_base_/schedules/schedule_1x.py', '/projects/kumar-lab/choij/mmpose/mmdetection/configs/_base_/default_runtime.py']
 # model settings
 data_preprocessor = dict(
     type='DetDataPreprocessor',
@@ -64,7 +64,7 @@ model = dict(
         max_per_img=100))
 # dataset settings
 dataset_type = 'CocoDataset'
-data_root = 'data/coco/'
+data_root = '/projects/kumar-lab/choij/mmpose/dataset/' # root of the dataset
 
 # Example to use different file client
 # Method 1: simply set the data root and let the file I/O module
@@ -117,8 +117,8 @@ train_dataloader = dict(
     dataset=dict(
         type=dataset_type,
         data_root=data_root,
-        ann_file='annotations/instances_train2017.json',
-        data_prefix=dict(img='train2017/'),
+        ann_file='/projects/kumar-lab/choij/mmpose/coco-format/annotations/train_split.json', # path to annotation file
+        data_prefix=dict(img='/projects/kumar-lab/choij/mmpose/coco-format/images/'), # path to images
         filter_cfg=dict(filter_empty_gt=True, min_size=32),
         pipeline=train_pipeline,
         backend_args=backend_args))
@@ -131,8 +131,8 @@ val_dataloader = dict(
     dataset=dict(
         type=dataset_type,
         data_root=data_root,
-        ann_file='annotations/instances_val2017.json',
-        data_prefix=dict(img='val2017/'),
+        ann_file='/projects/kumar-lab/choij/mmpose/coco-format/annotations/val_split.json', # path to annotation file
+        data_prefix=dict(img='/projects/kumar-lab/choij/mmpose/coco-format/images/'), # path to images
         test_mode=True,
         pipeline=test_pipeline,
         backend_args=backend_args))
@@ -140,7 +140,7 @@ test_dataloader = val_dataloader
 
 val_evaluator = dict(
     type='CocoMetric',
-    ann_file=data_root + 'annotations/instances_val2017.json',
+    ann_file='/projects/kumar-lab/choij/mmpose/coco-format/annotations/val_split.json', # path to annotation file
     metric='bbox',
     backend_args=backend_args)
 test_evaluator = val_evaluator
@@ -159,8 +159,14 @@ param_scheduler = [
     dict(type='MultiStepLR', by_epoch=True, milestones=[218, 246], gamma=0.1)
 ]
 
-default_hooks = dict(checkpoint=dict(type='CheckpointHook', interval=7))
-
+# adjusted to save best model
+default_hooks = dict(
+    checkpoint=dict(
+        type="CheckpointHook",
+        save_best="coco/bbox_mAP",
+        rule="greater"
+    )
+)
 # NOTE: `auto_scale_lr` is for automatically scaling LR,
 # USER SHOULD NOT CHANGE ITS VALUES.
 # base_batch_size = (8 GPUs) x (8 samples per GPU)

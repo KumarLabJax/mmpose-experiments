@@ -1,9 +1,8 @@
 _base_ = ['/projects/kumar-lab/choij/mmpose/mmdetection/configs/_base_/default_runtime.py']
 
-# copied coco_detection.py into this file and deleted from above list
 # dataset settings
 dataset_type = 'CocoDataset'
-data_root = 'data/coco/'
+data_root = '/projects/kumar-lab/choij/mmpose/dataset/' # root of the dataset
 
 # Example to use different file client
 # Method 1: simply set the data root and let the file I/O module
@@ -23,10 +22,38 @@ backend_args = None
 train_pipeline = [
     dict(type='LoadImageFromFile', backend_args=backend_args),
     dict(type='LoadAnnotations', with_bbox=True),
-    dict(type='Resize', scale=(1333, 800), keep_ratio=True),
     dict(type='RandomFlip', prob=0.5),
+    dict(type='Resize', scale=(1333, 800), keep_ratio=True), # added in this line to replace randomchoice
+        # type='RandomChoice',
+        # transforms=[[
+        #     dict(
+        #         type='RandomChoiceResize',
+        #         scales=[(480, 1333), (512, 1333), (544, 1333), (576, 1333),
+        #                 (608, 1333), (640, 1333), (672, 1333), (704, 1333),
+        #                 (736, 1333), (768, 1333), (800, 1333)],
+        #         keep_ratio=True)
+        # ],
+        #             [
+        #                 dict(
+        #                     type='RandomChoiceResize',
+        #                     scales=[(400, 1333), (500, 1333), (600, 1333)],
+        #                     keep_ratio=True),
+        #                 dict(
+        #                     type='RandomCrop',
+        #                     crop_type='absolute_range',
+        #                     crop_size=(384, 600),
+        #                     allow_negative_crop=True),
+        #                 dict(
+        #                     type='RandomChoiceResize',
+        #                     scales=[(480, 1333), (512, 1333), (544, 1333),
+        #                             (576, 1333), (608, 1333), (640, 1333),
+        #                             (672, 1333), (704, 1333), (736, 1333),
+        #                             (768, 1333), (800, 1333)],
+        #                     keep_ratio=True)
+        #             ]]),
     dict(type='PackDetInputs')
 ]
+
 test_pipeline = [
     dict(type='LoadImageFromFile', backend_args=backend_args),
     dict(type='Resize', scale=(1333, 800), keep_ratio=True),
@@ -46,8 +73,8 @@ train_dataloader = dict(
     dataset=dict(
         type=dataset_type,
         data_root=data_root,
-        ann_file='annotations/instances_train2017.json',
-        data_prefix=dict(img='train2017/'),
+        ann_file='/projects/kumar-lab/choij/mmpose/coco-format/annotations/train_split.json', # path to annotation file
+        data_prefix=dict(img='/projects/kumar-lab/choij/mmpose/coco-format/images/'), # path to images
         filter_cfg=dict(filter_empty_gt=True, min_size=32),
         pipeline=train_pipeline,
         backend_args=backend_args))
@@ -60,8 +87,8 @@ val_dataloader = dict(
     dataset=dict(
         type=dataset_type,
         data_root=data_root,
-        ann_file='annotations/instances_val2017.json',
-        data_prefix=dict(img='val2017/'),
+        ann_file='/projects/kumar-lab/choij/mmpose/coco-format/annotations/val_split.json', # path to annotation file
+        data_prefix=dict(img='/projects/kumar-lab/choij/mmpose/coco-format/images/'), # path to images
         test_mode=True,
         pipeline=test_pipeline,
         backend_args=backend_args))
@@ -69,7 +96,7 @@ test_dataloader = val_dataloader
 
 val_evaluator = dict(
     type='CocoMetric',
-    ann_file=data_root + 'annotations/instances_val2017.json',
+    ann_file='/projects/kumar-lab/choij/mmpose/coco-format/annotations/val_split.json', # path to annotation file
     metric='bbox',
     format_only=False,
     backend_args=backend_args)
@@ -181,44 +208,7 @@ model = dict(
                 dict(type='IoUCost', iou_mode='giou', weight=2.0)
             ])),
     test_cfg=dict(max_per_img=100))
-
-# train_pipeline, NOTE the img_scale and the Pad's size_divisor is different
-# from the default setting in mmdet.
-train_pipeline = [
-    dict(type='LoadImageFromFile', backend_args={{_base_.backend_args}}),
-    dict(type='LoadAnnotations', with_bbox=True),
-    dict(type='RandomFlip', prob=0.5),
-    dict(
-        type='RandomChoice',
-        transforms=[[
-            dict(
-                type='RandomChoiceResize',
-                scales=[(480, 1333), (512, 1333), (544, 1333), (576, 1333),
-                        (608, 1333), (640, 1333), (672, 1333), (704, 1333),
-                        (736, 1333), (768, 1333), (800, 1333)],
-                keep_ratio=True)
-        ],
-                    [
-                        dict(
-                            type='RandomChoiceResize',
-                            scales=[(400, 1333), (500, 1333), (600, 1333)],
-                            keep_ratio=True),
-                        dict(
-                            type='RandomCrop',
-                            crop_type='absolute_range',
-                            crop_size=(384, 600),
-                            allow_negative_crop=True),
-                        dict(
-                            type='RandomChoiceResize',
-                            scales=[(480, 1333), (512, 1333), (544, 1333),
-                                    (576, 1333), (608, 1333), (640, 1333),
-                                    (672, 1333), (704, 1333), (736, 1333),
-                                    (768, 1333), (800, 1333)],
-                            keep_ratio=True)
-                    ]]),
-    dict(type='PackDetInputs')
-]
-train_dataloader = dict(dataset=dict(pipeline=train_pipeline))
+ 
 
 # optimizer
 optim_wrapper = dict(
@@ -229,21 +219,35 @@ optim_wrapper = dict(
         custom_keys={'backbone': dict(lr_mult=0.1, decay_mult=1.0)}))
 
 # learning policy
-max_epochs = 150
+max_epochs = 500
 train_cfg = dict(
-    type='EpochBasedTrainLoop', max_epochs=max_epochs, val_interval=1)
+    type='EpochBasedTrainLoop', max_epochs=max_epochs, val_interval=10)
 val_cfg = dict(type='ValLoop')
 test_cfg = dict(type='TestLoop')
 
+# param_scheduler = [
+#     dict(
+#         type='MultiStepLR',
+#         begin=0,
+#         end=max_epochs,
+#         by_epoch=True,
+#         milestones=[100],
+#         gamma=0.1)
+# ]
+
+# copied this param_scheduler from the bbox_config_file.py
 param_scheduler = [
-    dict(
-        type='MultiStepLR',
-        begin=0,
-        end=max_epochs,
-        by_epoch=True,
-        milestones=[100],
-        gamma=0.1)
+    dict(type='LinearLR', start_factor=0.1, by_epoch=False, begin=0, end=2000),
+    dict(type='MultiStepLR', by_epoch=True, milestones=[218, 246], gamma=0.1)
 ]
+
+default_hooks = dict(
+    checkpoint=dict(
+        type="CheckpointHook",
+        save_best="coco/bbox_mAP",
+        rule="greater"
+    )
+)
 
 # NOTE: `auto_scale_lr` is for automatically scaling LR,
 # USER SHOULD NOT CHANGE ITS VALUES.

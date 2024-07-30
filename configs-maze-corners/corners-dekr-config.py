@@ -1,7 +1,7 @@
-_base_ = ['../../../_base_/default_runtime.py']
+_base_ = ['/mmpose/configs/_base_/default_runtime.py']
 
 # runtime
-train_cfg = dict(max_epochs=140, val_interval=10)
+train_cfg = dict(max_epochs=200, val_interval=10)
 
 # optimizer
 optim_wrapper = dict(optimizer=dict(
@@ -88,7 +88,7 @@ model = dict(
     head=dict(
         type='DEKRHead',
         in_channels=480,
-        num_keypoints=17,
+        num_keypoints=4,
         heatmap_loss=dict(type='KeypointMSELoss', use_target_weight=True),
         displacement_loss=dict(
             type='SoftWeightSmoothL1Loss',
@@ -98,16 +98,6 @@ model = dict(
             loss_weight=0.002,
         ),
         decoder=codec,
-        # This rescore net is adapted from the official repo.
-        # If you are not using the original COCO dataset for training,
-        # please make sure to remove the `rescore_cfg` item
-        rescore_cfg=dict(
-            in_channels=74,
-            norm_indexes=(5, 6),
-            init_cfg=dict(
-                type='Pretrained',
-                checkpoint='https://download.openmmlab.com/mmpose/'
-                'pretrain_models/kpt_rescore_coco-33d58c5c.pth')),
     ),
     test_cfg=dict(
         multiscale_test=False,
@@ -117,20 +107,20 @@ model = dict(
         align_corners=False))
 
 # enable DDP training when rescore net is used
-find_unused_parameters = True
+find_unused_parameters = False
 
 # base dataset settings
 dataset_type = 'CocoDataset'
 data_mode = 'bottomup'
-data_root = 'data/coco/'
+data_root = '/projects/kumar-lab/choij/mmpose/dataset/' # root of the dataset
 
 # pipelines
 train_pipeline = [
     dict(type='LoadImage'),
     dict(type='BottomupRandomAffine', input_size=codec['input_size']),
     dict(type='RandomFlip', direction='horizontal'),
+    dict(type='RandomFlip', direction='vertical'),
     dict(type='GenerateTarget', encoder=codec),
-    dict(type='BottomupGetHeatmapMask'),
     dict(type='PackPoseInputs'),
 ]
 val_pipeline = [
@@ -158,8 +148,9 @@ train_dataloader = dict(
         type=dataset_type,
         data_root=data_root,
         data_mode=data_mode,
-        ann_file='annotations/person_keypoints_train2017.json',
-        data_prefix=dict(img='train2017/'),
+        ann_file='/projects/kumar-lab/choij/mmpose/coco-format/maze_corners/annotations/train_split.json', # path to annotation file
+        data_prefix=dict(img='/projects/kumar-lab/choij/mmpose/coco-format/images/'), # path to images
+        metainfo=dict(from_file='/projects/kumar-lab/choij/mmpose/dataset/maze_corners_meta.py'),
         pipeline=train_pipeline,
     ))
 val_dataloader = dict(
@@ -172,8 +163,9 @@ val_dataloader = dict(
         type=dataset_type,
         data_root=data_root,
         data_mode=data_mode,
-        ann_file='annotations/person_keypoints_val2017.json',
-        data_prefix=dict(img='val2017/'),
+        ann_file='/projects/kumar-lab/choij/mmpose/coco-format/maze_corners/annotations/val_split.json', # path to annotation file
+        data_prefix=dict(img='/projects/kumar-lab/choij/mmpose/coco-format/images/'), # path to images
+        metainfo=dict(from_file='/projects/kumar-lab/choij/mmpose/dataset/maze_corners_meta.py'),
         test_mode=True,
         pipeline=val_pipeline,
     ))
@@ -182,7 +174,7 @@ test_dataloader = val_dataloader
 # evaluators
 val_evaluator = dict(
     type='CocoMetric',
-    ann_file=data_root + 'annotations/person_keypoints_val2017.json',
+    ann_file='/projects/kumar-lab/choij/mmpose/coco-format/maze_corners/annotations/val_split.json', # path to annotation file
     nms_mode='none',
     score_mode='keypoint',
 )

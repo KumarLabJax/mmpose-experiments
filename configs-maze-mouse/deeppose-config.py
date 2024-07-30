@@ -1,4 +1,4 @@
-_base_ = ['../../../_base_/default_runtime.py']
+_base_ = ['/mmpose/configs/_base_/default_runtime.py']
 
 # runtime
 train_cfg = dict(max_epochs=210, val_interval=10)
@@ -50,11 +50,11 @@ model = dict(
     head=dict(
         type='RLEHead',
         in_channels=1280,
-        num_joints=17,
+        num_joints=2,
         loss=dict(type='RLELoss', use_target_weight=True),
         decoder=codec),
     test_cfg=dict(
-        flip_test=True,
+        flip_test=False,
         shift_coords=True,
     ),
 )
@@ -62,14 +62,12 @@ model = dict(
 # base dataset settings
 dataset_type = 'CocoDataset'
 data_mode = 'topdown'
-data_root = 'data/coco/'
+data_root = '/projects/kumar-lab/choij/mmpose/dataset/' # root of the dataset
 
 # pipelines
 train_pipeline = [
     dict(type='LoadImage'),
     dict(type='GetBBoxCenterScale'),
-    dict(type='RandomFlip', direction='horizontal'),
-    dict(type='RandomHalfBody'),
     dict(type='RandomBBoxTransform'),
     dict(type='TopdownAffine', input_size=codec['input_size']),
     dict(type='GenerateTarget', encoder=codec),
@@ -79,7 +77,9 @@ val_pipeline = [
     dict(type='LoadImage'),
     dict(type='GetBBoxCenterScale'),
     dict(type='TopdownAffine', input_size=codec['input_size']),
-    dict(type='PackPoseInputs')
+    dict(type='PackPoseInputs',
+        meta_keys=('id', 'img_id', 'img_path', 'crowd_index', 'ori_shape',
+                    'img_shape', 'input_size', 'input_center', 'input_scale', 'raw_ann_info', 'skeleton_links'))
 ]
 
 # data loaders
@@ -92,8 +92,8 @@ train_dataloader = dict(
         type=dataset_type,
         data_root=data_root,
         data_mode=data_mode,
-        ann_file='annotations/person_keypoints_train2017.json',
-        data_prefix=dict(img='train2017/'),
+        ann_file='/projects/kumar-lab/choij/mmpose/coco-format/annotations/train_split.json', # path to annotation file
+        data_prefix=dict(img='/projects/kumar-lab/choij/mmpose/coco-format/images/'), # path to images
         pipeline=train_pipeline,
     ))
 val_dataloader = dict(
@@ -106,10 +106,10 @@ val_dataloader = dict(
         type=dataset_type,
         data_root=data_root,
         data_mode=data_mode,
-        ann_file='annotations/person_keypoints_val2017.json',
-        bbox_file=f'{data_root}person_detection_results/'
-        'COCO_val2017_detections_AP_H_56_person.json',
-        data_prefix=dict(img='val2017/'),
+        ann_file='/projects/kumar-lab/choij/mmpose/coco-format/annotations/val_split.json', # path to annotation file
+        # bbox_file='/projects/kumar-lab/choij/mmpose/coco-format/annotations/val_split.json', # bbox file use for evaluation, not sure if this is right?
+        data_prefix=dict(img='/projects/kumar-lab/choij/mmpose/coco-format/images/'), # path to images
+        metainfo=dict(from_file='/projects/kumar-lab/choij/mmpose/dataset/mouse_in_maze.py'),
         test_mode=True,
         pipeline=val_pipeline,
     ))
@@ -121,6 +121,5 @@ default_hooks = dict(checkpoint=dict(save_best='coco/AP', rule='greater'))
 # evaluators
 val_evaluator = dict(
     type='CocoMetric',
-    ann_file=f'{data_root}annotations/person_keypoints_val2017.json',
-    score_mode='bbox_rle')
+    ann_file='/projects/kumar-lab/choij/mmpose/coco-format/annotations/val_split.json') # path to annotation file
 test_evaluator = val_evaluator
