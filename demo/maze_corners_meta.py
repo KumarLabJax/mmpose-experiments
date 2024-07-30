@@ -7,28 +7,28 @@ dataset_info = dict(
              id=0, 
              color=[51, 153, 255], 
              type='upper', 
-             swap=''),
+             swap='tr'),
         1:
         dict(
             name='tr',
             id=1,
             color=[51, 153, 255],
             type='upper',
-            swap=''),
+            swap='tl'),
         2:
         dict(
             name='br',
             id=1,
             color=[51, 153, 255],
             type='lower',
-            swap=''),
+            swap='bl'),
         3:
         dict(
             name='bl',
             id=1,
             color=[51, 153, 255],
             type='lower',
-            swap='')
+            swap='br')
     },
     skeleton_info={
         0:

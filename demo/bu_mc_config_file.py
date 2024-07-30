@@ -1,7 +1,7 @@
 _base_ = ['/mmpose/configs/_base_/default_runtime.py']
 
 # runtime
-train_cfg = dict(max_epochs=140, val_interval=140)
+train_cfg = dict(max_epochs=200, val_interval=10)
 
 # optimizer
 optim_wrapper = dict(optimizer=dict(
@@ -98,16 +98,6 @@ model = dict(
             loss_weight=0.002,
         ),
         decoder=codec,
-        # This rescore net is adapted from the official repo.
-        # If you are not using the original COCO dataset for training,
-        # please make sure to remove the `rescore_cfg` item
-        rescore_cfg=dict(
-            in_channels=74,
-            norm_indexes=(5, 6),
-            init_cfg=dict(
-                type='Pretrained',
-                checkpoint='https://download.openmmlab.com/mmpose/'
-                'pretrain_models/kpt_rescore_coco-33d58c5c.pth')),
     ),
     test_cfg=dict(
         multiscale_test=False,
@@ -117,7 +107,7 @@ model = dict(
         align_corners=False))
 
 # enable DDP training when rescore net is used
-find_unused_parameters = True
+find_unused_parameters = False
 
 # base dataset settings
 dataset_type = 'CocoDataset'
@@ -129,8 +119,8 @@ train_pipeline = [
     dict(type='LoadImage'),
     dict(type='BottomupRandomAffine', input_size=codec['input_size']),
     dict(type='RandomFlip', direction='horizontal'),
+    dict(type='RandomFlip', direction='vertical'),
     dict(type='GenerateTarget', encoder=codec),
-    dict(type='BottomupGetHeatmapMask'),
     dict(type='PackPoseInputs'),
 ]
 val_pipeline = [
@@ -141,7 +131,11 @@ val_pipeline = [
         size_factor=32,
         resize_mode='expand'),
     dict(
-        type='PackPoseInputs')
+        type='PackPoseInputs',
+        meta_keys=('id', 'img_id', 'img_path', 'crowd_index', 'ori_shape',
+                   'img_shape', 'input_size', 'input_center', 'input_scale',
+                   'flip', 'flip_direction', 'flip_indices', 'raw_ann_info',
+                   'skeleton_links'))
 ]
 
 # data loaders

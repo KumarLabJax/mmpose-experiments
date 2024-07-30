@@ -12,7 +12,11 @@ gt = str(prefix_df_locations) + 'gt_all_data.csv'
 dlc = str(prefix_df_locations) + 'dlc_all_data.csv'
 td_yolo_hrnet = str(prefix_df_locations) + 'td_yolo_hrnet_mmpose_all_data.csv'
 bu_dekr = str(prefix_df_locations) + 'bu_dekr_mmpose_all_data.csv'
-
+td_retinanet_hrnet = str(prefix_df_locations) + 'td_retinanet_hrnet_mmpose_all_data.csv'
+td_defdetr_hrnet = str(prefix_df_locations) + 'td_defdetr_hrnet_mmpose_all_data.csv'
+td_yolo_deeppose = str(prefix_df_locations) + 'td_yolo_deeppose_mmpose_all_data.csv'
+td_retinanet_deeppose = str(prefix_df_locations) + 'td_retinanet_deeppose_mmpose_all_data.csv'
+td_defdetr_deeppose = str(prefix_df_locations) + 'td_defdetr_deeppose_mmpose_all_data.csv'
 
 final_gt = read_in_data(gt)
 gt_nose_butt = nose_butt_extract(final_gt)
@@ -24,9 +28,16 @@ body_lengths = get_gt_body_lengths(final_gt)
 final_dlc = read_in_dlc(dlc)
 final_td_yolo_hrnet = read_in_data(td_yolo_hrnet)
 final_bu_dekr = read_in_data(bu_dekr)
+final_td_retinanet_hrnet = read_in_data(td_retinanet_hrnet)
+final_td_defdetr_hrnet = read_in_data(td_defdetr_hrnet)
+final_td_yolo_deeppose = read_in_data(td_yolo_deeppose)
+final_td_retinanet_deeppose = read_in_data(td_retinanet_deeppose)
+final_td_defdetr_deeppose = read_in_data(td_defdetr_deeppose)
 
-all_models = [final_dlc, final_td_yolo_hrnet, final_bu_dekr]
-model_names = ['dlc', 'td_yolo_hrnet', 'bu_dekr']
+all_models = [final_dlc, final_td_yolo_hrnet, final_bu_dekr, final_td_retinanet_hrnet, final_td_defdetr_hrnet, final_td_yolo_deeppose, final_td_retinanet_deeppose, final_td_defdetr_deeppose]
+model_names = ['dlc', 'td_yolo_hrnet', 'bu_dekr', 'td_retinanet_hrnet', 'td_defdetr_hrnet', 'td_yolo_deeppose', 'td_retinanet_deeppose', 'td_defdetr_deeppose']
+model_speeds = ['42.21', '9.71', '11.74', '7.39', '8.27', '26.14', '13.68', '15.66']
+
 
 results_pck = []
 results_pixel = []
@@ -67,6 +78,7 @@ plot_pck = (
     p9.geom_point() +
     p9.labs(x='Threshold', y='PCK') +
     p9.ggtitle('PCK vs. threshold of body percent for nose-butt keypoints') +
+    p9.scale_color_brewer(type='qual', palette='Set1') +
     p9.theme_bw()
 )
 
@@ -76,6 +88,7 @@ plot_pixel = (
     p9.geom_point() +
     p9.labs(x='Pixel', y='PCK') +
     p9.ggtitle('PCK vs. threshold of pixel distance for nose-butt keypoints') +
+    p9.scale_color_brewer(type='qual', palette='Set1') +
     p9.theme_bw()
 )
 
@@ -86,10 +99,27 @@ plot_mc_pixel = (
     p9.geom_point() +
     p9.labs(x='Pixel', y='PCK') +
     p9.ggtitle('PCK vs. threshold of pixel distance for maze corner keypoints') +
+    p9.scale_color_brewer(type='qual', palette='Set1') +
     p9.theme_bw()
 )
 
 
-plot_pck.save('pck_thresholds.png')
-plot_pixel.save('pixel_threshold.png')
-plot_mc_pixel.save('pixel_maze_corners.png')
+speed_plot = pck_df[pck_df['Threshold']==0.5]
+speed_plot['Speed'] = model_speeds
+speed_plot['Speed'] = speed_plot['Speed'].astype(float)
+# plot speed vs accuracy
+plot_speed_accuracy = (
+    p9.ggplot(speed_plot, p9.aes(x='Speed', y='PCK', color='Model')) +
+    p9.geom_point(size=4) +
+    p9.labs(x='Speed (fps)', y='PCK (0.5)') +
+    p9.ggtitle('Speed vs. accuracy for nose-butt keypoints') +
+    p9.scale_color_brewer(type='qual', palette='Set1') +
+    p9.theme_bw()
+)
+
+
+plot_pck.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/pck_thresholds.png')
+plot_pixel.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/pixel_threshold.png')
+plot_mc_pixel.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/pixel_maze_corners.png')
+plot_speed_accuracy.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/speed_accuracy.png')
+
