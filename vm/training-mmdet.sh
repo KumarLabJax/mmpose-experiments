@@ -13,4 +13,4 @@
 
 
 module load singularity
-singularity exec --nv /projects/kumar-lab/choij/mmpose/mmpose.sif python /projects/kumar-lab/choij/mmpose/mmdetection/tools/train.py /projects/kumar-lab/choij/mmpose/bbox_config_file.py --work-dir /projects/kumar-lab/choij/mmpose/work_dirs/bbox/ 
+singularity exec --nv /projects/kumar-lab/choij/mmpose/mmpose.sif python /projects/kumar-lab/choij/mmpose/mmdetection/tools/train.py /projects/kumar-lab/choij/mmpose/config_files/topview-yolov3-config.py --work-dir /projects/kumar-lab/choij/mmpose/work_dirs/topview-yolo/ 
