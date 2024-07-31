@@ -65,6 +65,9 @@ model = dict(
 # dataset settings
 dataset_type = 'CocoDataset'
 data_root = '/projects/kumar-lab/choij/mmpose/dataset/' # root of the dataset
+metainfo = {
+    'classes': ('mouse'),
+}
 
 # Example to use different file client
 # Method 1: simply set the data root and let the file I/O module
@@ -117,6 +120,7 @@ train_dataloader = dict(
     dataset=dict(
         type=dataset_type,
         data_root=data_root,
+        metainfo=metainfo,
         ann_file='/projects/kumar-lab/choij/mmpose/coco-format/maze_corners/annotations/train_split.json', # path to annotation file
         data_prefix=dict(img='/projects/kumar-lab/choij/mmpose/coco-format/images/'), # path to images
         filter_cfg=dict(filter_empty_gt=True, min_size=32),
@@ -131,6 +135,7 @@ val_dataloader = dict(
     dataset=dict(
         type=dataset_type,
         data_root=data_root,
+        metainfo=metainfo,
         ann_file='/projects/kumar-lab/choij/mmpose/coco-format/maze_corners/annotations/val_split.json', # path to annotation file
         data_prefix=dict(img='/projects/kumar-lab/choij/mmpose/coco-format/images/'), # path to images
         test_mode=True,

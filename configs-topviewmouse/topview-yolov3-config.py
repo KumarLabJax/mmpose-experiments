@@ -121,7 +121,7 @@ train_dataloader = dict(
         type=dataset_type,
         data_root=data_root,
         metainfo=metainfo,
-        ann_file='/projects/kumar-lab/choij/mmpose/TopviewMouse5K/annotations/train.json',
+        ann_file='/projects/kumar-lab/choij/mmpose/TopviewMouse5K/annotations/splits/train.json',
         data_prefix=dict(img='/projects/kumar-lab/choij/mmpose/TopviewMouse5K/'),
         filter_cfg=dict(filter_empty_gt=False, min_size=32),
         pipeline=train_pipeline,
@@ -136,7 +136,7 @@ val_dataloader = dict(
         type=dataset_type,
         data_root=data_root,
         metainfo=metainfo,
-        ann_file='/projects/kumar-lab/choij/mmpose/TopviewMouse5K/annotations/test.json',
+        ann_file='/projects/kumar-lab/choij/mmpose/TopviewMouse5K/annotations/splits/val.json',
         data_prefix=dict(img='/projects/kumar-lab/choij/mmpose/TopviewMouse5K/'),
         test_mode=True,
         pipeline=test_pipeline,
@@ -145,7 +145,7 @@ test_dataloader = val_dataloader
 
 val_evaluator = dict(
     type='CocoMetric',
-        ann_file='/projects/kumar-lab/choij/mmpose/TopviewMouse5K/annotations/test.json',
+        ann_file='/projects/kumar-lab/choij/mmpose/TopviewMouse5K/annotations/splits/val.json',
     metric='bbox',
     backend_args=backend_args)
 test_evaluator = val_evaluator
