@@ -1,7 +1,7 @@
-_base_ = ['../../../_base_/default_runtime.py']
+_base_ = ['/mmpose/configs/_base_/default_runtime.py']
 
 # runtime
-train_cfg = dict(max_epochs=210, val_interval=10)
+train_cfg = dict(max_epochs=210, val_interval=5)
 
 # optimizer
 optim_wrapper = dict(optimizer=dict(
@@ -31,11 +31,7 @@ default_hooks = dict(checkpoint=dict(save_best='coco/AP', rule='greater'))
 
 # codec settings
 codec = dict(
-    type='MSRAHeatmap',
-    input_size=(288, 384),
-    heatmap_size=(72, 96),
-    sigma=3,
-    unbiased=True)
+    type='MSRAHeatmap', input_size=(256, 256), heatmap_size=(64, 64), sigma=2)
 
 # model settings
 model = dict(
@@ -81,12 +77,12 @@ model = dict(
     head=dict(
         type='HeatmapHead',
         in_channels=48,
-        out_channels=17,
+        out_channels=27, # topviewmouse5k keypoints
         deconv_out_channels=None,
         loss=dict(type='KeypointMSELoss', use_target_weight=True),
         decoder=codec),
     test_cfg=dict(
-        flip_test=True,
+        flip_test=False,
         flip_mode='heatmap',
         shift_heatmap=True,
     ))
@@ -94,14 +90,13 @@ model = dict(
 # base dataset settings
 dataset_type = 'CocoDataset'
 data_mode = 'topdown'
-data_root = 'data/coco/'
+data_root = '/projects/kumar-lab/choij/mmpose/TopviewMouse5K/'
 
 # pipelines
 train_pipeline = [
     dict(type='LoadImage'),
     dict(type='GetBBoxCenterScale'),
     dict(type='RandomFlip', direction='horizontal'),
-    dict(type='RandomHalfBody'),
     dict(type='RandomBBoxTransform'),
     dict(type='TopdownAffine', input_size=codec['input_size']),
     dict(type='GenerateTarget', encoder=codec),
@@ -124,8 +119,9 @@ train_dataloader = dict(
         type=dataset_type,
         data_root=data_root,
         data_mode=data_mode,
-        ann_file='annotations/person_keypoints_train2017.json',
-        data_prefix=dict(img='train2017/'),
+        ann_file='/projects/kumar-lab/choij/mmpose/TopviewMouse5K/annotations/splits/train.json',
+        data_prefix=dict(img='/projects/kumar-lab/choij/mmpose/TopviewMouse5K/'),
+        metainfo=dict(from_file='/projects/kumar-lab/choij/mmpose/TopviewMouse5K/supertopview_dataset.json'),
         pipeline=train_pipeline,
     ))
 val_dataloader = dict(
@@ -138,17 +134,16 @@ val_dataloader = dict(
         type=dataset_type,
         data_root=data_root,
         data_mode=data_mode,
-        ann_file='annotations/person_keypoints_val2017.json',
-        bbox_file='data/coco/person_detection_results/'
-        'COCO_val2017_detections_AP_H_56_person.json',
-        data_prefix=dict(img='val2017/'),
+        ann_file='/projects/kumar-lab/choij/mmpose/TopviewMouse5K/annotations/splits/val.json',
+        data_prefix=dict(img='/projects/kumar-lab/choij/mmpose/TopviewMouse5K/'),
+        metainfo=dict(from_file='/projects/kumar-lab/choij/mmpose/TopviewMouse5K/supertopview_dataset.json'),
         test_mode=True,
         pipeline=val_pipeline,
     ))
 test_dataloader = val_dataloader
 
 # evaluators
-val_evaluator = dict(
+val_evaluator = [dict(
     type='CocoMetric',
-    ann_file=data_root + 'annotations/person_keypoints_val2017.json')
+        ann_file='/projects/kumar-lab/choij/mmpose/TopviewMouse5K/annotations/splits/val.json')]
 test_evaluator = val_evaluator
