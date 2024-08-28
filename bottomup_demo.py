@@ -34,18 +34,18 @@ def process_one_image(args,
     elif isinstance(img, np.ndarray):
         img = mmcv.bgr2rgb(img)
 
-    if visualizer is not None:
-        visualizer.add_datasample(
-            'result',
-            img,
-            data_sample=results,
-            draw_gt=False,
-            draw_bbox=False,
-            draw_heatmap=args.draw_heatmap,
-            show_kpt_idx=args.show_kpt_idx,
-            show=args.show,
-            wait_time=show_interval,
-            kpt_thr=args.kpt_thr)
+    # if visualizer is not None:
+    #     visualizer.add_datasample(
+    #         'result',
+    #         img,
+    #         data_sample=results,
+    #         draw_gt=False,
+    #         draw_bbox=False,
+    #         draw_heatmap=args.draw_heatmap,
+    #         show_kpt_idx=args.show_kpt_idx,
+    #         show=args.show,
+    #         wait_time=show_interval,
+    #         kpt_thr=args.kpt_thr)
 
     return results.pred_instances
 
