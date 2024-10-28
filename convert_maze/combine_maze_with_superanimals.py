@@ -20,6 +20,7 @@ annotations_data['annotations'] = [
     if annotation['id'] != annotation_id_to_remove
 ]
 
+# TODO: Convert maze annotations to superanimals format (nan-padded for the extra keypoints)
 # Step 2: Update keypoints to match superanimals format (27 keypoints)
 num_superanimals_keypoints = 27  # Superanimals dataset has 27 keypoints
 keypoint_pad = [0, 0, 0]  # Placeholder for unannotated keypoints
@@ -35,7 +36,7 @@ for annotation in annotations_data['annotations']:
     annotation['keypoints'] = padded_keypoints
     annotation['num_keypoints'] = 27  # Even though only 2 were annotated
 
-
+# TODO: Write out the maze annotations in the superanimals format
 # Save the modified annotations to a new file
 with open(modified_annotation_path, 'w') as file:
     json.dump(annotations_data, file)
@@ -57,8 +58,6 @@ print('Number of images:', len(maze_annotations.getImgIds()))
 print('Number of annotations:', len(maze_annotations.getAnnIds()))
 
 
-# TODO: Convert maze annotations to superanimals format (nan-padded for the extra keypoints)
-# TODO: Write out the maze annotations in the superanimals format
 # TODO: Open converted maze annotations in superanimals format
 # TODO: Open superanimals annotations
 # TODO: Combine the two annotations
