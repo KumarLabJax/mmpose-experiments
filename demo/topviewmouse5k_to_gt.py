@@ -5,7 +5,7 @@ import os
 
 # Set up paths
 json_dir = '/projects/kumar-lab/choij/mmpose/TopviewMouse5K/openfield_images_test_split/results/'
-model_name = 'td_yolo_hrnet'
+model_name = 'td_defdetr_deeppose'
 
 
 

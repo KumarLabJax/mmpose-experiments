@@ -9,6 +9,12 @@ from models_utils import *
 prefix_df_locations = '/projects/kumar-lab/choij/maze-gt-evaluation/gt-data-frames/topview/'
 gt = str(prefix_df_locations) + 'topview_gt_all_data.csv'
 td_yolo_hrnet = str(prefix_df_locations) + 'td_yolo_hrnet_all_data.csv'
+td_yolo_deeppose = str(prefix_df_locations) + 'td_yolo_deeppose_all_data.csv'
+td_defdetr_deeppose = str(prefix_df_locations) + 'td_defdetr_deeppose_all_data.csv'
+td_defdetr_hrnet = str(prefix_df_locations) + 'td_defdetr_hrnet_all_data.csv'
+td_retinanet_hrnet = str(prefix_df_locations) + 'td_retinanet_hrnet_all_data.csv'
+bu_dekr = str(prefix_df_locations) + 'bu_dekr_all_data.csv'
+td_retinanet_deeppose = str(prefix_df_locations) + 'td_retinanet_deeppose_all_data.csv'
 
 # Read in the ground truth and model data
 final_gt = read_in_data(gt)
@@ -18,11 +24,29 @@ final_gt = filter_keypoints_topview(final_gt)
 # Read in the model CSVs
 final_td_yolo_hrnet = read_in_data(td_yolo_hrnet)
 final_td_yolo_hrnet = filter_keypoints_topview(final_td_yolo_hrnet)
-# Read in other models as needed
 
-all_models = [final_td_yolo_hrnet]  # Add other models here
-model_names = ['td_yolo_hrnet']  # Add other model names here
-model_speeds = ['9.71']  # Add other model speeds here
+# Read in other models as needed
+final_td_yolo_deeppose = read_in_data(td_yolo_deeppose)
+final_td_yolo_deeppose = filter_keypoints_topview(final_td_yolo_deeppose)
+
+final_td_defdetr_deeppose = read_in_data(td_defdetr_deeppose)
+final_td_defdetr_deeppose = filter_keypoints_topview(final_td_defdetr_deeppose)
+
+final_td_defdetr_hrnet = read_in_data(td_defdetr_hrnet)
+final_td_defdetr_hrnet = filter_keypoints_topview(final_td_defdetr_hrnet)
+
+final_td_retinanet_hrnet = read_in_data(td_retinanet_hrnet)
+final_td_retinanet_hrnet = filter_keypoints_topview(final_td_retinanet_hrnet)
+
+final_bu_dekr = read_in_data(bu_dekr)
+final_bu_dekr = filter_keypoints_topview(final_bu_dekr)
+
+final_td_retinanet_deeppose = read_in_data(td_retinanet_deeppose)
+final_td_retinanet_deeppose = filter_keypoints_topview(final_td_retinanet_deeppose)
+
+all_models = [final_td_yolo_hrnet, final_td_yolo_deeppose, final_td_defdetr_deeppose, final_td_defdetr_hrnet, final_td_retinanet_hrnet, final_bu_dekr, final_td_retinanet_deeppose]  # Add other models here
+model_names = ['td_yolo_hrnet', 'td_yolo_deeppose', 'td_defdetr_deeppose', 'td_defdetr_hrnet', 'td_retinanet_hrnet', 'bu_dekr', 'td_retinanet_deeppose']  # Add other model names here
+model_speeds = ['9.71', '26.14', '15.66', '8.27', '7.39', '11.74', '13.68']  # Add other model speeds here
 
 results_pck = []
 results_pixel = []
@@ -84,7 +108,7 @@ plot_speed_accuracy = (
 plot_rmse = (
     p9.ggplot(rmse_df, p9.aes(x='Model', y='Average RMSE')) +
     p9.geom_point() +
-    p9.scale_y_continuous(limits=(0, 25)) +  # Set y-axis limits
+    # p9.scale_y_continuous(limits=(0, 25)) +  # Set y-axis limits
     p9.labs(x='Model', y='Average RMSE') +
     p9.ggtitle('Average RMSE for Each Model') +
     p9.scale_color_brewer(type='qual', palette='Set1') +

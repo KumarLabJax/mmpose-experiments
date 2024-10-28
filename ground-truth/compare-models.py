@@ -42,6 +42,7 @@ model_speeds = ['42.21', '9.71', '11.74', '7.39', '8.27', '26.14', '13.68', '15.
 results_pck = []
 results_pixel = []
 results_mc_pixel = []
+results_rmse = []
 # thresholds for pck computation
 thresholds = np.arange(0.1, 1.1, 0.1)
 # plot for pixel distance instead of % body length
@@ -60,6 +61,8 @@ for model_name, final_model in zip(model_names, all_models):
     maze_corners = maze_corners_extract(final_model)
     mc_error = calculate_pixel_error(gt_maze_corners, maze_corners)
     mc_pck_pixel = compute_pck_for_kpt_distance(pixel_distances, mc_error, 4, ones)
+    rmse = calculate_rmse(final_gt, final_model)
+    results_rmse.append({'Model': model_name, 'Average RMSE': rmse})
     for i, threshold in enumerate(thresholds):
         results_pck.append({'Threshold':threshold, 'PCK':nb_pcks[i], 'Model': model_name})
     for i, pixel_distance in enumerate(pixel_distances):
@@ -70,6 +73,7 @@ for model_name, final_model in zip(model_names, all_models):
 pck_df = pd.DataFrame(results_pck)
 pixel_df = pd.DataFrame(results_pixel)
 pixel_mc_df = pd.DataFrame(results_mc_pixel)
+rmse_df = pd.DataFrame(results_rmse)
 
 # plot the pck threshold
 plot_pck = (
@@ -118,8 +122,21 @@ plot_speed_accuracy = (
 )
 
 
+plot_rmse = (
+    p9.ggplot(rmse_df, p9.aes(x='Model', y='Average RMSE')) +
+    p9.geom_point() +
+    # p9.scale_y_continuous(limits=(0, 25)) +  # Set y-axis limits
+    p9.labs(x='Model', y='Average RMSE') +
+    p9.ggtitle('Average RMSE for Each Model') +
+    p9.scale_color_brewer(type='qual', palette='Set1') +
+    p9.theme_bw() +
+    p9.theme(axis_text_x=p9.element_text(angle=45, ha='right'))  
+)
+
+
 plot_pck.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/pck_thresholds.png')
 plot_pixel.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/pixel_threshold.png')
 plot_mc_pixel.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/pixel_maze_corners.png')
 plot_speed_accuracy.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/speed_accuracy.png')
+plot_rmse.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/rmse_keypoints.png')
 

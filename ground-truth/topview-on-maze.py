@@ -3,7 +3,7 @@ import json
 
 # Set up paths
 json_file = '/projects/kumar-lab/choij/mmpose/TopviewMouse5K/openfield_images_test_split/results/results_ground_truth.json'
-model_name = 'maze_td_yolo_hrnet'
+model_name = 'maze_td_retinanet_deeppose'
 
 # Load the JSON data
 with open(json_file) as f:

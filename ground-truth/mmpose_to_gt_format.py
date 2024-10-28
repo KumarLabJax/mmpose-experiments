@@ -8,7 +8,7 @@ mouse_json_file = '/projects/kumar-lab/choij/maze-gt-evaluation/frames/results/r
 
 maze_corners_json_file = '/projects/kumar-lab/choij/maze-gt-evaluation/frames/results/results_corners_ground_truth.json'
 
-model_name = 'bu_dekr'
+model_name = 'td_retinanet_deeppose'
 
 # Opening the prediction file
 with open(mouse_json_file) as f:
