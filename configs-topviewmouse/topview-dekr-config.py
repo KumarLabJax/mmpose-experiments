@@ -1,7 +1,7 @@
-_base_ = ['../../../_base_/default_runtime.py']
+_base_ = ['/mmpose/configs/_base_/default_runtime.py']
 
 # runtime
-train_cfg = dict(max_epochs=140, val_interval=10)
+train_cfg = dict(max_epochs=300, val_interval=10)
 
 # optimizer
 optim_wrapper = dict(optimizer=dict(
@@ -88,7 +88,7 @@ model = dict(
     head=dict(
         type='DEKRHead',
         in_channels=480,
-        num_keypoints=17,
+        num_keypoints=27,
         heatmap_loss=dict(type='KeypointMSELoss', use_target_weight=True),
         displacement_loss=dict(
             type='SoftWeightSmoothL1Loss',
@@ -98,20 +98,10 @@ model = dict(
             loss_weight=0.002,
         ),
         decoder=codec,
-        # This rescore net is adapted from the official repo.
-        # If you are not using the original COCO dataset for training,
-        # please make sure to remove the `rescore_cfg` item
-        rescore_cfg=dict(
-            in_channels=74,
-            norm_indexes=(5, 6),
-            init_cfg=dict(
-                type='Pretrained',
-                checkpoint='https://download.openmmlab.com/mmpose/'
-                'pretrain_models/kpt_rescore_coco-33d58c5c.pth')),
     ),
     test_cfg=dict(
         multiscale_test=False,
-        flip_test=True,
+        flip_test=False, # keeps the test set constant
         nms_dist_thr=0.05,
         shift_heatmap=True,
         align_corners=False))
@@ -122,7 +112,7 @@ find_unused_parameters = True
 # base dataset settings
 dataset_type = 'CocoDataset'
 data_mode = 'bottomup'
-data_root = 'data/coco/'
+data_root = '/projects/kumar-lab/choij/mmpose/TopviewMouse5K/'
 
 # pipelines
 train_pipeline = [
@@ -130,7 +120,6 @@ train_pipeline = [
     dict(type='BottomupRandomAffine', input_size=codec['input_size']),
     dict(type='RandomFlip', direction='horizontal'),
     dict(type='GenerateTarget', encoder=codec),
-    dict(type='BottomupGetHeatmapMask'),
     dict(type='PackPoseInputs'),
 ]
 val_pipeline = [
@@ -158,8 +147,9 @@ train_dataloader = dict(
         type=dataset_type,
         data_root=data_root,
         data_mode=data_mode,
-        ann_file='annotations/person_keypoints_train2017.json',
-        data_prefix=dict(img='train2017/'),
+        ann_file='/projects/kumar-lab/choij/mmpose/TopviewMouse5K/annotations/splits/train.json',
+        data_prefix=dict(img='/projects/kumar-lab/choij/mmpose/TopviewMouse5K/'),
+        metainfo=dict(from_file='/projects/kumar-lab/choij/mmpose/TopviewMouse5K/supertopview_dataset.json'),
         pipeline=train_pipeline,
     ))
 val_dataloader = dict(
@@ -172,8 +162,9 @@ val_dataloader = dict(
         type=dataset_type,
         data_root=data_root,
         data_mode=data_mode,
-        ann_file='annotations/person_keypoints_val2017.json',
-        data_prefix=dict(img='val2017/'),
+        ann_file='/projects/kumar-lab/choij/mmpose/TopviewMouse5K/annotations/splits/val.json',
+        data_prefix=dict(img='/projects/kumar-lab/choij/mmpose/TopviewMouse5K/'),
+        metainfo=dict(from_file='/projects/kumar-lab/choij/mmpose/TopviewMouse5K/supertopview_dataset.json'),
         test_mode=True,
         pipeline=val_pipeline,
     ))
@@ -182,7 +173,7 @@ test_dataloader = val_dataloader
 # evaluators
 val_evaluator = dict(
     type='CocoMetric',
-    ann_file=data_root + 'annotations/person_keypoints_val2017.json',
+    ann_file='/projects/kumar-lab/choij/mmpose/TopviewMouse5K/annotations/splits/val.json',
     nms_mode='none',
     score_mode='keypoint',
 )
