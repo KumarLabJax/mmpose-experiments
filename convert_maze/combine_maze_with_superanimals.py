@@ -80,6 +80,12 @@ with open(modified_maze_annotation_path, 'r') as file:
 with open(superanimals_annotation_path, 'r') as file:
     superanimals_annotations_data = json.load(file)
 
+
+# Remove 'images/' from superanimals image paths
+for image in superanimals_annotations_data['images']:
+    image['file_name'] = image['file_name'].replace('images/', '')
+
+
 '''Combine maze and superanimals annotations'''
 # Initialize the combined data structure with maze data as a base
 combined_data = {
@@ -107,4 +113,3 @@ for annotation in superanimals_annotations_data['annotations']:
 # Save the combined annotations
 with open(combined_annotation_path, 'w') as file:
     json.dump(combined_data, file)
-
