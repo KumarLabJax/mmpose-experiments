@@ -4,62 +4,107 @@
 from pycocotools.coco import COCO
 import json
 
-# TODO: Read in maze annotations
-# File paths
-original_annotation_path = '/projects/kumar-lab/choij/mmpose/coco-format/annotations/train_split.json'
-modified_annotation_path = '/projects/kumar-lab/choij/mmpose/combined-maze-superanimals-dataset/combined_maze_superanimals_train_split.json'
+''' Read in maze annotations'''
+# File paths for train splits
+# original_maze_annotation_path = '/projects/kumar-lab/choij/mmpose/coco-format/annotations/train_split.json'
+# modified_maze_annotation_path = '/projects/kumar-lab/choij/mmpose/combined-maze-superanimals-dataset/maze_superanimals_format_train_split.json'
+# superanimals_annotation_path = '/projects/kumar-lab/choij/mmpose/TopviewMouse5K/annotations/splits/train.json'
+# combined_annotation_path = '/projects/kumar-lab/choij/mmpose/combined-maze-superanimals-dataset/combined_train_split.json'
 
-# Load the original maze annotations
-with open(original_annotation_path, 'r') as file:
+# File paths for test splits
+original_maze_annotation_path = '/projects/kumar-lab/choij/mmpose/coco-format/annotations/val_split.json'
+modified_maze_annotation_path = '/projects/kumar-lab/choij/mmpose/combined-maze-superanimals-dataset/maze_superanimals_format_val_split.json'
+superanimals_annotation_path = '/projects/kumar-lab/choij/mmpose/TopviewMouse5K/annotations/splits/openfield_test.json' # IMPORTANT NOTE. only the openfield_test.json is used for the superanimals dataset val even though the other test set and the other train set do exist.
+combined_annotation_path = '/projects/kumar-lab/choij/mmpose/combined-maze-superanimals-dataset/combined_val_split.json'
+
+
+# Load in original maze annotations in 2 keypoints COCO format
+with open(original_maze_annotation_path, 'r') as file:
     annotations_data = json.load(file)
 
-# Step 1: Remove the unwanted annotation with ID 4222
+# There is an extra annotation that needs to be removed
 annotation_id_to_remove = 4222
 annotations_data['annotations'] = [
     annotation for annotation in annotations_data['annotations']
     if annotation['id'] != annotation_id_to_remove
 ]
 
-# TODO: Convert maze annotations to superanimals format (nan-padded for the extra keypoints)
-# Step 2: Update keypoints to match superanimals format (27 keypoints)
-num_superanimals_keypoints = 27  # Superanimals dataset has 27 keypoints
-keypoint_pad = [0, 0, 0]  # Placeholder for unannotated keypoints
 
+'''Convert maze annotations to superanimals format (nan-padded for the extra keypoints)'''
+# Define the new keypoints and skeleton for the superanimal format
+new_keypoints = [
+    "nose", "left_ear", "right_ear", "left_ear_tip", "right_ear_tip",
+    "left_eye", "right_eye", "neck", "mid_back", "mouse_center",
+    "mid_backend", "mid_backend2", "mid_backend3", "tail_base", "tail1",
+    "tail2", "tail3", "tail4", "tail5", "left_shoulder", "left_midside",
+    "left_hip", "right_shoulder", "right_midside", "right_hip", "tail_end",
+    "head_midpoint"
+]
+skeleton = [
+    [0, 1], [0, 2], [1, 2], [1, 13], [2, 13]
+]
+# Updating the keypoints to match the superanimals format (now with 27 keypoints but 0-padded)
+num_superanimals_keypoints = 27  # Superanimals dataset has 27 keypoints
+keypoint_pad = [0, 0, 0]  # Placeholder for unannotated keypoints. The first two 0s are for x, y, and the last 0 is for visibility. the 0 flag means that it is NOT annotated and will be ignored during training for those keypoints
 for annotation in annotations_data['annotations']:
     original_keypoints = annotation['keypoints']
-    # Initialize a padded keypoints array for 27 keypoints
+    # Initializing a padded keypoints array for the 27 keypoints
     padded_keypoints = [0] * (num_superanimals_keypoints * 3)
-    # Map the existing keypoints (assuming indices 0=nose and 13=butt for superanimals)
-    padded_keypoints[0:3] = original_keypoints[0:3]  # Nose
-    padded_keypoints[13*3:13*3+3] = original_keypoints[3:6]  # Butt
+    # Mapping the two existing keypoints (indices 0=nose and 13=butt (tail base) for superanimals)
+    padded_keypoints[0:3] = original_keypoints[0:3]  # nose
+    padded_keypoints[13*3:13*3+3] = original_keypoints[3:6]  # butt
     # Update annotation with padded keypoints
     annotation['keypoints'] = padded_keypoints
     annotation['num_keypoints'] = 27  # Even though only 2 were annotated
 
-# TODO: Write out the maze annotations in the superanimals format
+# Update the categories with new keypoints and skeleton structure
+for category in annotations_data['categories']:
+        category['name'] = 'superanimal'  # Rename to superanimal
+        category['id'] = 1  # Set the category ID to 1
+        category['supercategory'] = 'animal'  # Set the supercategory to animal
+        category['keypoints'] = new_keypoints
+        category['skeleton'] = skeleton
+
+''' Save the modified maze annotations in superanimals format to a new file '''
 # Save the modified annotations to a new file
-with open(modified_annotation_path, 'w') as file:
+with open(modified_maze_annotation_path, 'w') as file:
     json.dump(annotations_data, file)
 
-# Verification step (optional): Load with COCO to verify the structure
-maze_annotations_superanimals = COCO(modified_annotation_path)
-print("Verification complete. Converted dataset saved to:", modified_annotation_path)
 
-# loading in the new maze set with COCO to adjust into the superanimals format
-maze_annotations = COCO(modified_annotation_path)
+'''Open converted maze annotations in superanimals format'''
+with open(modified_maze_annotation_path, 'r') as file:
+    maze_annotations_data = json.load(file)
 
 
-cats = maze_annotations.loadCats(maze_annotations.getCatIds())
-cat_names = [cat['name'] for cat in cats]
+'''Open superanimals annotations'''
+with open(superanimals_annotation_path, 'r') as file:
+    superanimals_annotations_data = json.load(file)
 
-# validation of number of images and annotations
-image_ids = maze_annotations.getImgIds()
-print('Number of images:', len(maze_annotations.getImgIds()))
-print('Number of annotations:', len(maze_annotations.getAnnIds()))
+'''Combine maze and superanimals annotations'''
+# Initialize the combined data structure with maze data as a base
+combined_data = {
+    "images": maze_annotations_data['images'],
+    "annotations": maze_annotations_data['annotations'],
+    "categories": maze_annotations_data['categories']
+}
+
+# Create offset for unique IDs in annotations to avoid duplicates
+# Find the max ID in maze annotations for images and annotations
+max_image_id = max(img['id'] for img in maze_annotations_data['images'])
+max_annotation_id = max(ann['id'] for ann in maze_annotations_data['annotations'])
+# Adjust image and annotation IDs for superanimals data to ensure uniqueness
+for image in superanimals_annotations_data['images']:
+    image['id'] += max_image_id + 1
+    combined_data['images'].append(image)
 
 
-# TODO: Open converted maze annotations in superanimals format
-# TODO: Open superanimals annotations
-# TODO: Combine the two annotations
+for annotation in superanimals_annotations_data['annotations']:
+    annotation['id'] += max_annotation_id + 1
+    annotation['image_id'] += max_image_id + 1
+    combined_data['annotations'].append(annotation)
 
+
+# Save the combined annotations
+with open(combined_annotation_path, 'w') as file:
+    json.dump(combined_data, file)
 
