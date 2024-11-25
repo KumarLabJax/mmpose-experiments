@@ -8,13 +8,13 @@ from models_utils import *
 # Set up paths for the new dataset
 prefix_df_locations = '/projects/kumar-lab/choij/maze-gt-evaluation/gt-data-frames/'
 gt = str(prefix_df_locations) + 'gt_all_data.csv'
-td_yolo_hrnet = str(prefix_df_locations) + 'topview/maze_td_yolo_hrnet_all_data.csv'
-td_yolo_deeppose = str(prefix_df_locations) + 'topview/maze_td_yolo_deeppose_all_data.csv'
-td_defdetr_deeppose = str(prefix_df_locations) + 'topview/maze_td_defdetr_deeppose_all_data.csv'
-td_defdetr_hrnet = str(prefix_df_locations) + 'topview/maze_td_defdetr_hrnet_all_data.csv'
-td_retinanet_deeppose = str(prefix_df_locations) + 'topview/maze_td_retinanet_deeppose_all_data.csv'
-bu_dekr = str(prefix_df_locations) + 'topview/maze_bu_dekr_all_data.csv'
-td_retinanet_hrnet = str(prefix_df_locations) + 'topview/maze_td_retinanet_hrnet_all_data.csv'
+td_yolo_hrnet = str(prefix_df_locations) + 'maze-topview/maze_td_yolo_hrnet_all_data.csv'
+td_yolo_deeppose = str(prefix_df_locations) + 'maze-topview/maze_td_yolo_deeppose_all_data.csv'
+td_defdetr_deeppose = str(prefix_df_locations) + 'maze-topview/maze_td_defdetr_deeppose_all_data.csv'
+td_defdetr_hrnet = str(prefix_df_locations) + 'maze-topview/maze_td_defdetr_hrnet_all_data.csv'
+td_retinanet_deeppose = str(prefix_df_locations) + 'maze-topview/maze_td_retinanet_deeppose_all_data.csv'
+bu_dekr = str(prefix_df_locations) + 'maze-topview/maze_bu_dekr_all_data.csv'
+td_retinanet_hrnet = str(prefix_df_locations) + 'maze-topview/maze_td_retinanet_hrnet_all_data.csv'
 
 
 # Read in the ground truth and model data
@@ -84,6 +84,7 @@ plot_pck = (
     p9.geom_point() +
     p9.labs(x='Threshold', y='PCK') +
     p9.ggtitle('PCK vs. threshold of body percent for keypoints') +
+    p9.ylim(0, 1) +
     p9.scale_color_brewer(type='qual', palette='Set1') +
     p9.theme_bw()
 )
@@ -94,6 +95,7 @@ plot_pixel = (
     p9.geom_point() +
     p9.labs(x='Pixel', y='PCK') +
     p9.ggtitle('PCK vs. threshold of pixel distance for keypoints') +
+    p9.ylim(0, 1) +
     p9.scale_color_brewer(type='qual', palette='Set1') +
     p9.theme_bw()
 )
@@ -124,7 +126,7 @@ plot_rmse = (
 
 
 # Save the plots
-plot_pck.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/topview_maze_pck_thresholds.png')
-plot_pixel.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/topview_maze_pixel_threshold.png')
-plot_speed_accuracy.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/topview_maze_speed_accuracy.png')
-plot_rmse.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/topview_maze_rmse_keypoints.png')
+plot_pck.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/maze_topview_maze_pck_thresholds.png')
+plot_pixel.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/maze_topview_maze_pixel_threshold.png')
+plot_speed_accuracy.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/maze_topview_maze_speed_accuracy.png')
+plot_rmse.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/maze_topview_maze_rmse_keypoints.png')
