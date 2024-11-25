@@ -6,12 +6,12 @@ import json
 
 ''' Read in ofa annotations'''
 # File paths for train splits
-# original_ofa_annotation_path = '/projects/kumar-lab/choij/mmpose/OF_dataset/training-of.json'
-# superanimals_annotation_path = '/projects/kumar-lab/choij/mmpose/OF_dataset/27_kpts/train.json'
+original_ofa_annotation_path = '/projects/kumar-lab/choij/mmpose/OF_dataset/training-of.json'
+superanimals_annotation_path = '/projects/kumar-lab/choij/mmpose/OF_dataset/27_kpts/train.json'
 
 # File paths for test splits
-original_ofa_annotation_path = '/projects/kumar-lab/choij/mmpose/OF_dataset/validation-of.json'
-superanimals_annotation_path = '/projects/kumar-lab/choij/mmpose/OF_dataset/27_kpts/validation.json'
+# original_ofa_annotation_path = '/projects/kumar-lab/choij/mmpose/OF_dataset/validation-of.json'
+# superanimals_annotation_path = '/projects/kumar-lab/choij/mmpose/OF_dataset/27_kpts/validation.json'
 
 
 # Load in original maze annotations in 2 keypoints COCO format
@@ -37,35 +37,38 @@ skeleton = [
 KEYPOINT_RENAME_MAPPING = {
     0: 0,  # nose
     1: 1,  # left_ear
-    2: 2,  # right_ear
-    7: 3,  # left_ear_tip
-    19: 4,  # right_ear_tip
-    22: 5,  # left_eye
-    8: 6,  # right_eye
-    21: 7,  # neck
-    24: 8,  # mid_back
-    13: 9,  # mouse_center
-    16: 10,  # mid_backend
-    18: 11  # mid_backend2
+    2: 2,
+    3: 7,
+    4: 19,
+    5: 22,
+    6: 8,
+    7: 21,
+    8: 24,
+    9: 13,
+    10: 16,
+    11: 18 
 }
 
 # Updating the keypoints to match the superanimals format (now with 27 keypoints but 0-padded)
 num_superanimals_keypoints = 27  # Superanimals dataset has 27 keypoints
-keypoint_pad = [0, 0, 0]  # Placeholder for unannotated keypoints. The first two 0s are for x, y, and the last 0 is for visibility. the 0 flag means that it is NOT annotated and will be ignored during training for those keypoints
-# Convert each annotation
+
 for annotation in annotations_data['annotations']:
     original_keypoints = annotation['keypoints']
-    # Initialize a padded keypoints array for the 27 keypoints
-    padded_keypoints = [0] * (num_superanimals_keypoints * 3)
-    # Map the 12 existing keypoints using KEYPOINT_RENAME_MAPPING
+    padded_keypoints = [0] * (num_superanimals_keypoints * 3)  # Initialize 27 zero-padded keypoints
+    # Map original keypoints to the padded structure
     for ofa_index, superanimal_index in KEYPOINT_RENAME_MAPPING.items():
-        start_idx_ofa = ofa_index * 3
-        start_idx_superanimal = superanimal_index * 3
-        padded_keypoints[start_idx_superanimal:start_idx_superanimal + 3] = \
-            original_keypoints[start_idx_ofa:start_idx_ofa + 3]
-    # Update the annotation with padded keypoints and the total number of keypoints
+        # Ensure OFA index exists in the input keypoints
+        if ofa_index * 3 + 2 < len(original_keypoints):  # Check if visibility is in bounds
+            start_idx_ofa = ofa_index * 3
+            start_idx_superanimal = superanimal_index * 3
+            # Copy [x, y, v] from OFA to the correct Superanimals slot
+            padded_keypoints[start_idx_superanimal:start_idx_superanimal + 3] = original_keypoints[start_idx_ofa:start_idx_ofa + 3]
+        else:
+            print(f"Warning: OFA keypoint {ofa_index} out of bounds for annotation ID {annotation['id']}")
+    # Update annotation
     annotation['keypoints'] = padded_keypoints
-    annotation['num_keypoints'] = num_superanimals_keypoints # 27 even though only 12 were annotated
+    annotation['num_keypoints'] = num_superanimals_keypoints
+
 
 
 # Update the categories with new keypoints and skeleton structure
