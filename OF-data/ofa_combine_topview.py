@@ -1,4 +1,4 @@
-# Use this script to convert OFA training data to COCO format with 27 keypoints (0-padded for the extra keypoints)
+# Use this script to combine transformed OFA training data (27 kpt format) with Superanimals (topviewmouse5k) with 27 keypoints (0-padded for the extra keypoints)
 # Container: /projects/kumar-lab/choij/mmpose/mmpose.sif
 
 from pycocotools.coco import COCO
