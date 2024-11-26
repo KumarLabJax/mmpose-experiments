@@ -7,7 +7,7 @@ import json
 ''' Read in ofa annotations'''
 # File paths for train splits
 original_ofa_annotation_path = '/projects/kumar-lab/choij/mmpose/OF_dataset/training-of.json'
-superanimals_annotation_path = '/projects/kumar-lab/choij/mmpose/OF_dataset/27_kpts/train.json'
+ofa_27kpt_annotation_path = '/projects/kumar-lab/choij/mmpose/OF_dataset/27_kpts/train.json'
 
 # File paths for test splits
 # original_ofa_annotation_path = '/projects/kumar-lab/choij/mmpose/OF_dataset/validation-of.json'
@@ -81,5 +81,5 @@ for category in annotations_data['categories']:
 
 ''' Save the modified maze annotations in superanimals format to a new file '''
 # Save the modified annotations to a new file
-with open(superanimals_annotation_path, 'w') as file:
+with open(ofa_27kpt_annotation_path, 'w') as file:
     json.dump(annotations_data, file)
