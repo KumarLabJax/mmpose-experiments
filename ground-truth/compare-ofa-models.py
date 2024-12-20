@@ -22,7 +22,7 @@ keypoint_rename_mapping = {
 
 
 # Set up paths for the new dataset
-prefix_df_locations = '/projects/kumar-lab/choij/maze-gt-evaluation/gt-data-frames/ofa/'
+prefix_df_locations = '/projects/kumar-lab/choij/maze-gt-evaluation/gt-data-frames/ofa/trained_ofa_topview_and_ofa_gt/'
 gt = str(prefix_df_locations) + 'ofa_gt_all_data.csv'
 td_yolo_hrnet = str(prefix_df_locations) + 'td_yolo_hrnet_all_data.csv'
 td_yolo_deeppose = str(prefix_df_locations) + 'td_yolo_deeppose_all_data.csv'
@@ -110,6 +110,7 @@ plot_pixel = (
     p9.geom_line() +
     p9.geom_point() +
     p9.labs(x='Pixel', y='PCK') +
+    p9.scale_y_continuous(limits=(0, 1)) +  # Set y-axis limits
     p9.ggtitle('PCK vs. threshold of pixel distance for keypoints') +
     p9.scale_color_brewer(type='qual', palette='Set1') +
     p9.theme_bw()
@@ -141,7 +142,7 @@ plot_rmse = (
 
 
 # Save the plots
-plot_pck.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/ofa_pck_thresholds.png')
-plot_pixel.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/ofa_pixel_threshold.png')
-plot_speed_accuracy.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/ofa_speed_accuracy.png')
-plot_rmse.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/ofa_rmse_keypoints.png')
+plot_pck.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/ofa_topview_on_ofa_pck_thresholds.png')
+plot_pixel.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/ofa_topview_on_ofa_pixel_threshold.png')
+plot_speed_accuracy.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/ofa_topview_on_ofa_speed_accuracy.png')
+plot_rmse.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/ofa_topview_on_ofa_rmse_keypoints.png')
