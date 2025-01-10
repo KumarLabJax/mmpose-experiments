@@ -12,46 +12,9 @@ import mmengine
 import numpy as np
 from mmengine.logging import print_log
 
-from mmpose.apis import init_model
+from mmpose.apis import inference_bottomup, init_model
 from mmpose.registry import VISUALIZERS
 from mmpose.structures import split_instances
-
-# libraries needed for inference_bottomup function that I grabbed from mmpose.apis
-from mmengine.dataset import Compose, pseudo_collate
-import torch
-import torch.nn as nn
-from typing import List, Optional, Union
-
-
-def inference_bottomup(model: nn.Module, img: Union[np.ndarray, str]):
-    """Inference image with a bottom-up pose estimator.
-
-    Args:
-        model (nn.Module): The bottom-up pose estimator
-        img (np.ndarray | str): The loaded image or image file to inference
-
-    Returns:
-        List[:obj:`PoseDataSample`]: The inference results. Specifically, the
-        predicted keypoints and scores are saved at
-        ``data_sample.pred_instances.keypoints`` and
-        ``data_sample.pred_instances.keypoint_scores``.
-    """
-    pipeline = Compose(model.cfg.test_dataloader.dataset.pipeline)
-
-    # prepare data batch
-    if isinstance(img, str):
-        data_info = dict(img_path=img)
-    else:
-        data_info = dict(img=img)
-    data_info.update(model.dataset_meta)
-    data = pipeline(data_info)
-    batch = pseudo_collate([data,data])
-
-    with torch.no_grad():
-        results = model.test_step(batch)
-
-    return results
-
 
 
 def process_one_image(args,
@@ -62,22 +25,8 @@ def process_one_image(args,
     """Visualize predicted keypoints (and heatmaps) of one image."""
 
     # inference a single image
-    print(img.shape)
-    t4 = time.time()
-    results = inference_bottomup(pose_estimator, img)
-    t5 = time.time()
-    print("Time elapsed for batched inference: ", t5 - t4)
-    exit(0)
     batch_results = inference_bottomup(pose_estimator, img)
     results = batch_results[0]
-
-    # TODO: support batch processing
-    """
-    1. write another function
-    2. make img a stacked image, one dimension
-    results = batch_results[0] needs to be a loop. 
-
-    """
 
     # show the results
     if isinstance(img, str):
@@ -213,11 +162,7 @@ def main():
         frame_idx = 0
 
         while cap.isOpened():
-            t1 = time.time()
             success, frame = cap.read()
-            t2 = time.time()
-            elapsed_time = t2 - t1
-            print("Time elapsed for reading frame: ", elapsed_time)
             frame_idx += 1
 
             if not success:
@@ -225,8 +170,6 @@ def main():
 
             pred_instances = process_one_image(args, frame, model, visualizer,
                                                0.001)
-            t3 = time.time()
-            print("Time elapsed for processing frame: ", t3 - t2)
 
             if args.save_predictions:
                 # save prediction results
