@@ -198,6 +198,7 @@ def main():
     # then pass to the model in init_pose_estimator
     visualizer.set_dataset_meta(
         pose_estimator.dataset_meta, skeleton_style=args.skeleton_style)
+    visualizer = None
 
     if args.input == 'webcam':
         input_type = 'webcam'
