@@ -17,6 +17,7 @@ td_defdetr_hrnet = str(prefix_df_locations) + 'td_defdetr_hrnet_mmpose_all_data.
 td_yolo_deeppose = str(prefix_df_locations) + 'td_yolo_deeppose_mmpose_all_data.csv'
 td_retinanet_deeppose = str(prefix_df_locations) + 'td_retinanet_deeppose_mmpose_all_data.csv'
 td_defdetr_deeppose = str(prefix_df_locations) + 'td_defdetr_deeppose_mmpose_all_data.csv'
+sleap_unet = str(prefix_df_locations) + 'sleap_unet_all_data.csv'
 
 final_gt = read_in_data(gt)
 gt_nose_butt = nose_butt_extract(final_gt)
@@ -33,10 +34,11 @@ final_td_defdetr_hrnet = read_in_data(td_defdetr_hrnet)
 final_td_yolo_deeppose = read_in_data(td_yolo_deeppose)
 final_td_retinanet_deeppose = read_in_data(td_retinanet_deeppose)
 final_td_defdetr_deeppose = read_in_data(td_defdetr_deeppose)
+final_sleap_unet = read_in_data(sleap_unet)
 
-all_models = [final_dlc, final_td_yolo_hrnet, final_bu_dekr, final_td_retinanet_hrnet, final_td_defdetr_hrnet, final_td_yolo_deeppose, final_td_retinanet_deeppose, final_td_defdetr_deeppose]
-model_names = ['dlc', 'td_yolo_hrnet', 'bu_dekr', 'td_retinanet_hrnet', 'td_defdetr_hrnet', 'td_yolo_deeppose', 'td_retinanet_deeppose', 'td_defdetr_deeppose']
-model_speeds = ['42.21', '9.71', '11.74', '7.39', '8.27', '26.14', '13.68', '15.66']
+all_models = [final_dlc, final_td_yolo_hrnet, final_bu_dekr, final_td_retinanet_hrnet, final_td_defdetr_hrnet, final_td_yolo_deeppose, final_td_retinanet_deeppose, final_td_defdetr_deeppose, final_sleap_unet]
+model_names = ['dlc', 'td_yolo_hrnet', 'bu_dekr', 'td_retinanet_hrnet', 'td_defdetr_hrnet', 'td_yolo_deeppose', 'td_retinanet_deeppose', 'td_defdetr_deeppose', 'sleap_unet']
+model_speeds = ['42.21', '9.71', '11.74', '7.39', '8.27', '26.14', '13.68', '15.66', '116.35']
 
 
 results_pck = []
@@ -49,25 +51,32 @@ thresholds = np.arange(0.1, 1.1, 0.1)
 ones = np.ones((1,163))
 pixel_distances = np.arange(10, 110, 10)
 for model_name, final_model in zip(model_names, all_models):
-    # calculate pixel errors
-    errors = calculate_pixel_error(final_gt, final_model)
-    # extract out just the nose and butts for each model to look at pck specifically for nose-butt
-    nose_butt = nose_butt_extract(final_model)
+    if model_name == 'sleap_unet':
+        nose_butt = final_model
+    else:
+        # calculate pixel errors
+        errors = calculate_pixel_error(final_gt, final_model)
+        # extract out just the nose and butts for each model to look at pck specifically for nose-butt
+        nose_butt = nose_butt_extract(final_model)
     # get pixel errors to be able to then calculate pck after
     nb_error = calculate_pixel_error(gt_nose_butt, nose_butt)
     # compute PCK values for the range of thresholds
     nb_pcks = compute_pck_for_thresholds(body_lengths, nb_error, 2, thresholds)
     nb_pck_pixel = compute_pck_for_kpt_distance(pixel_distances, nb_error, 2, ones)
-    maze_corners = maze_corners_extract(final_model)
-    mc_error = calculate_pixel_error(gt_maze_corners, maze_corners)
-    mc_pck_pixel = compute_pck_for_kpt_distance(pixel_distances, mc_error, 4, ones)
+    if model_name != 'sleap_unet':
+        maze_corners = maze_corners_extract(final_model)
+        mc_error = calculate_pixel_error(gt_maze_corners, maze_corners)
+        mc_pck_pixel = compute_pck_for_kpt_distance(pixel_distances, mc_error, 4, ones)
     rmse = calculate_rmse(final_gt, final_model)
     results_rmse.append({'Model': model_name, 'Average RMSE': rmse})
     for i, threshold in enumerate(thresholds):
         results_pck.append({'Threshold':threshold, 'PCK':nb_pcks[i], 'Model': model_name})
     for i, pixel_distance in enumerate(pixel_distances):
         results_pixel.append({'Threshold':pixel_distance, 'PCK':nb_pck_pixel[i], 'Model': model_name})
-        results_mc_pixel.append({'Threshold':pixel_distance, 'PCK':mc_pck_pixel[i], 'Model': model_name})
+        if model_name != 'sleap_unet':
+            results_mc_pixel.append({'Threshold':pixel_distance, 'PCK':mc_pck_pixel[i], 'Model': model_name})
+
+
 
 
 pck_df = pd.DataFrame(results_pck)
@@ -115,6 +124,7 @@ speed_plot['Speed'] = speed_plot['Speed'].astype(float)
 plot_speed_accuracy = (
     p9.ggplot(speed_plot, p9.aes(x='Speed', y='PCK', color='Model')) +
     p9.geom_point(size=4) +
+    p9.ylim(0, 1) +
     p9.labs(x='Speed (fps)', y='PCK (0.5)') +
     p9.ggtitle('Speed vs. accuracy for nose-butt keypoints') +
     p9.scale_color_brewer(type='qual', palette='Set1') +
@@ -134,9 +144,9 @@ plot_rmse = (
 )
 
 
-plot_pck.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/pck_thresholds.png')
-plot_pixel.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/pixel_threshold.png')
-plot_mc_pixel.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/pixel_maze_corners.png')
-plot_speed_accuracy.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/speed_accuracy.png')
-plot_rmse.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/rmse_keypoints.png')
+plot_pck.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/pck_thresholds.svg')
+plot_pixel.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/pixel_threshold.svg')
+plot_mc_pixel.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/pixel_maze_corners.svg')
+plot_speed_accuracy.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/speed_accuracy.svg')
+plot_rmse.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/rmse_keypoints.svg')
 
