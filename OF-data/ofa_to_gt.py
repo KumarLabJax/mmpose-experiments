@@ -41,7 +41,7 @@ for instance in data_mouse['instance_info']:
 if full_df:
     final_df = pd.concat(full_df).reset_index(drop=True)
     # Save to CSV
-    final_df.to_csv('/projects/kumar-lab/choij/maze-gt-evaluation/gt-data-frames/ofa/' + str(model_name) + '_all_data.csv',index=False)
+    final_df.to_csv('/projects/kumar-lab/choij/maze-gt-evaluation/gt-data-frames/ofa/trained_ofa_topview_and_ofa_gt/' + str(model_name) + '_all_data.csv',index=False)
 else:
     print("No data found to save.")
 
