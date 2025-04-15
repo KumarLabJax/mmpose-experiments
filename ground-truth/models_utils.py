@@ -9,6 +9,13 @@ def read_in_data(input_file):
     return final_data
 
 
+def log_pck_values(results_pck, filename):
+    """Logs the PCK values for all models at different thresholds into a CSV file."""
+    df = pd.DataFrame(results_pck)
+    df.to_csv(filename, index=False)
+
+
+
 def filter_keypoints_topview(df):
     """
     Filter the DataFrame to include only specific keypoints: 'keypoint_0', 'keypoint_1', 'keypoint_2', and 'keypoint_13'.
@@ -132,41 +139,46 @@ def fill_empty_dlc_kpts(keypoint_df,keypoint_name):
 
 
 
-# def fill_empty_bu_dekr_ofa_kpts(keypoint_df, keypoint_name):
-#     """
-#     Fills missing keypoints in a DataFrame with NaNs for a specified range of frame numbers.
-#     This function ensures that every frame in the specified range has a corresponding keypoint entry.
-#     If a keypoint is missing for a particular frame, the function fills it with NaNs and appropriate
-#     default values.
-
-#     Args:
-#         keypoint_df (pd.DataFrame): DataFrame containing keypoint data for specific frames.
-#                                     Must include 'frame' and 'probability' columns.
-#         keypoint_name (str): The name of the keypoint to be filled in missing frames.
-
-#     Returns:
-#         pd.DataFrame: A DataFrame with missing frames filled with NaNs and appropriate default values.
-#                       The DataFrame will have columns 'frame', 'keypoint', 'probability', 'pos_x', 'pos_y', and 'model'.
-#     """
-#     # Extract the numeric part of the 'frame' column to create 'frame_num'
-#     keypoint_df['frame_num'] = keypoint_df['frame'].str.extract(r'(\d+)').astype(int)
-#     # Get the range of frame numbers from min to max
-#     all_frames = range(keypoint_df['frame_num'].min(), keypoint_df['frame_num'].max() + 1)
-#     # Create a DataFrame with all possible frame numbers
-#     all_frames_df = pd.DataFrame({'frame_num': all_frames})
-#     # Merge the existing dataframe with the one containing all frames
-#     # Fill missing values with appropriate defaults
-#     merged_df = pd.merge(all_frames_df, keypoint_df, on='frame_num', how='left')
-#     # Fill NaN values in 'frame', 'keypoint', 'probability', 'pos_x', 'pos_y', and 'model' columns
-#     merged_df['frame'] = merged_df['frame'].fillna('frame' + merged_df['frame_num'].astype(str).str.zfill(3))
-#     merged_df['keypoint'] = merged_df['keypoint'].fillna(keypoint_name)
-#     merged_df['probability'] = merged_df['probability'].fillna(np.nan)
-#     merged_df['pos_x'] = merged_df['pos_x'].fillna(np.nan)
-#     merged_df['pos_y'] = merged_df['pos_y'].fillna(np.nan)
-#     merged_df['model'] = merged_df['model'].fillna('bu_dekr')
-#     # Drop the 'frame_num' column as it's no longer needed
-#     final_df = merged_df.drop(columns=['frame_num'])
-#     return final_df
+def fill_empty_bu_dekr_ofa_kpts(keypoint_df):
+    """
+    Fills missing keypoints in a DataFrame with NaNs for a specified range of frame numbers.
+    This function ensures that every frame in the specified range has a corresponding keypoint entry.
+    If a keypoint is missing for a particular frame, the function fills it with NaNs and appropriate
+    default values for the 'probability', 'pos_x', and 'pos_y' columns.
+    Parameters:
+    keypoint_df (pandas.DataFrame): A DataFrame containing keypoint data for various frames,
+                                     including 'frame', 'probability', 'pos_x', and 'pos_y'
+                                     columns, with keypoint-specific entries.
+    Returns:
+    pandas.DataFrame: A DataFrame with filled NaN values for missing keypoints and the addition
+                      of a 'model' column set to 'bu_dekr' for all rows.
+    """
+    temp_df = keypoint_df.pivot(index='frame',values=['probability','pos_x','pos_y'],columns='keypoint')
+    temp_df.index = [int(x[-3:]) for x in temp_df.reset_index()['frame']]
+    temp_df = temp_df.reindex(np.arange(1000))
+    temp_df.index = [f"frame{str(i).zfill(3)}" for i in range(len(temp_df))]
+    # Reset the index to include 'frame' as a column
+    temp_df = temp_df.reset_index()
+    temp_df = temp_df.rename(columns={"index": "frame"})
+    # Flatten the multi-level column headers
+    temp_df.columns = ["_".join(col).strip() if isinstance(col, tuple) else col for col in temp_df.columns]
+    # Melt the DataFrame
+    melted_df = temp_df.melt(id_vars=["frame_"], var_name="measure_keypoint", value_name="value")
+    # Extract measure and keypoint
+    melted_df[["measure", "keypoint"]] = melted_df["measure_keypoint"].str.extract(r"(.+?)_(keypoint_\d+)")
+    # Rename 'frame_' back to 'frame'
+    melted_df = melted_df.rename(columns={"frame_": "frame"})
+    # Now pivot the DataFrame
+    final_df = melted_df.pivot(index=["frame", "keypoint"], columns="measure", values="value").reset_index()
+    # Flatten the column headers, if necessary
+    final_df.columns.name = None  # Remove the column index name
+    # Reorder the columns
+    final_df = final_df[["frame", "keypoint", "probability", "pos_x", "pos_y"]]
+    # Add the 'model' column with the value 'bu_dekr' for all rows
+    final_df["model"] = "bu_dekr"
+    # Now the DataFrame should have the desired columns and order
+    final_df = final_df[["frame", "keypoint", "probability", "pos_x", "pos_y", "model"]]
+    return final_df
 
 
 # def fill_empty_ofa_kpts(keypoint_df, keypoint_name):
@@ -329,6 +341,7 @@ def nose_butt_extract(final_df):
     nose_butt = nose_butt[nose_butt['keypoint']!='maze_corner_tr']
     nose_butt = nose_butt[nose_butt['keypoint']!='maze_corner_br']
     nose_butt = nose_butt[nose_butt['keypoint']!='maze_corner_bl']
+    nose_butt = nose_butt.sort_values(['frame','keypoint'])
     return nose_butt
 
 
@@ -392,23 +405,31 @@ def update_frame_names(model_data):
 
 def calculate_rmse(gt_data, model_data):
     """
-    Calculate the RMSE between ground truth and model predictions.
+    Calculate the RMSE between ground truth and model predictions. If a prediction is missing (NaN), penalize that keypoint with an error of 400 pixels.
     Args:
         gt_data (pd.DataFrame): DataFrame containing ground truth keypoint data.
         model_data (pd.DataFrame): DataFrame containing model keypoint data.
     Returns:
-        pd.DataFrame: DataFrame with RMSE values for each keypoint.
+        float: The average RMSE across keypoints.
     """
-    # Ensure keypoints are filtered and cleaned
-    # Merge ground truth and model data on frame_id and keypoint
-    merged_data = pd.merge(gt_data, model_data, on=['frame', 'keypoint'], suffixes=('_gt', '_model'))
-    # Calculate the squared errors
-    squared_errors = (merged_data['pos_x_gt'] - merged_data['pos_x_model']) ** 2 + \
-                     (merged_data['pos_y_gt'] - merged_data['pos_y_model']) ** 2
-    # Calculate RMSE for each keypoint
-    rmse = np.sqrt(squared_errors.groupby(merged_data['keypoint']).mean())
-    average_rmse = rmse.mean()
+    # Use a left merge so that all ground truth keypoints are included,
+    # even if the model didn't provide a prediction.
+    merged_data = pd.merge(gt_data, model_data, on=['frame', 'keypoint'],
+                           how='left', suffixes=('_gt', '_model'))
+    # For each row, if a prediction is missing, assign a squared error of 400^2.
+    def compute_sq_error(row):
+        if pd.isna(row['pos_x_model']) or pd.isna(row['pos_y_model']):
+            return 400**2
+        else:
+            return (row['pos_x_gt'] - row['pos_x_model'])**2 + \
+                   (row['pos_y_gt'] - row['pos_y_model'])**2
+    merged_data['squared_error'] = merged_data.apply(compute_sq_error, axis=1)
+    # Compute RMSE for each keypoint
+    rmse_per_keypoint = np.sqrt(merged_data.groupby('keypoint')['squared_error'].mean())
+    # Average RMSE across all keypoints
+    average_rmse = rmse_per_keypoint.mean()
     return average_rmse
+
 
 
 
@@ -436,3 +457,97 @@ def reformat_model_data(model_data, gt_data):
     # Sort and reset index for consistency
     model_data = model_data.sort_values(by=['frame', 'keypoint']).reset_index(drop=True)
     return model_data
+
+
+# --- Functions added for gt-distribution.py script ---
+
+def fill_empty_dlc_kpts_distribution(keypoint_df, keypoint_name):
+    """
+    Fills missing keypoints in a DataFrame with NaNs for a specified range of frame numbers.
+    (Version used in gt-distribution.py)
+    """
+    # Check if DataFrame is empty
+    if keypoint_df.empty:
+        print(f"WARN: No data provided for keypoint {keypoint_name} in DLC, returning empty DataFrame.")
+        # Define expected columns for an empty DataFrame return
+        return pd.DataFrame(columns=['frame', 'keypoint', 'probability', 'pos_x', 'pos_y', 'model'])
+
+    keypoint_df['frame_num'] = keypoint_df['frame'].str.extract(r'(\d+)').astype(int)
+    # Get the range of frame numbers
+    min_frame = keypoint_df['frame_num'].min()
+    max_frame = keypoint_df['frame_num'].max()
+    all_frames = range(min_frame, max_frame + 1)
+    # Create a DataFrame with all possible frame numbers
+    all_frames_df = pd.DataFrame({'frame_num': all_frames})
+    # Merge the existing df with the df of all frame numbers
+    merged_df = pd.merge(all_frames_df, keypoint_df, on='frame_num', how='left')
+    # Fill missing values
+    merged_df['frame'] = merged_df['frame'].fillna(merged_df['frame_num'].apply(lambda x: f'frame{str(x).zfill(3)}'))
+    merged_df['keypoint'] = merged_df['keypoint'].fillna(keypoint_name)
+    merged_df['model'] = merged_df['model'].fillna('dlc') # Assume model is dlc if missing
+    # Fill NaN for numeric columns explicitly
+    for col in ['probability', 'pos_x', 'pos_y']:
+        if col not in merged_df.columns:
+             merged_df[col] = np.nan # Add column if it doesn't exist
+        else:
+            merged_df[col] = merged_df[col].fillna(np.nan)
+    final = merged_df.drop(columns=['frame_num'])
+    # Ensure correct column order
+    final = final[['frame', 'keypoint', 'probability', 'pos_x', 'pos_y', 'model']]
+    return final
+
+def read_in_dlc_nose_butt(dlc_filepath):
+    """ 
+    Reads and processes DLC data, handling duplicates and missing frames for ONLY nose/butt.
+    (Version used in gt-distribution.py)
+    """
+    try:
+        dlc_df = pd.read_csv(dlc_filepath)
+    except Exception as e:
+        print(f"   ERROR: Failed to read DLC file {dlc_filepath}: {e}")
+        return pd.DataFrame() # Return empty if read fails
+
+    if 'frame' not in dlc_df.columns or dlc_df.empty:
+        print(f"   WARN: DLC file {dlc_filepath} is empty or missing 'frame' column.")
+        return pd.DataFrame()
+
+    # Filter only nose and butt early
+    dlc_df = dlc_df[dlc_df['keypoint'].isin(['nose', 'butt'])]
+    if dlc_df.empty:
+        print(f"   WARN: No 'nose' or 'butt' keypoints found in DLC file {dlc_filepath}.")
+        return pd.DataFrame()
+
+    dlc_df['frame_num'] = dlc_df['frame'].str.extract(r'(\d+)').astype(int)
+    dlc_sorted = dlc_df.sort_values(by=['frame_num', 'probability'], ascending=[True, False])
+
+    # Drop duplicates keeping the highest probability for nose/butt
+    dlc_nose = dlc_sorted[dlc_sorted['keypoint'] == 'nose'].drop_duplicates(subset='frame_num', keep='first')
+    dlc_butt = dlc_sorted[dlc_sorted['keypoint'] == 'butt'].drop_duplicates(subset='frame_num', keep='first')
+
+    # Fill missing frames using the specific version of the fill function
+    nose_filled = fill_empty_dlc_kpts_distribution(dlc_nose, 'nose')
+    butt_filled = fill_empty_dlc_kpts_distribution(dlc_butt, 'butt')
+
+    # Combine and sort
+    full_dlc_df = pd.concat([nose_filled, butt_filled], ignore_index=True)
+    # Need frame_num again briefly for sorting if frames are non-sequential after filling
+    if not full_dlc_df.empty:
+         full_dlc_df['frame_num'] = full_dlc_df['frame'].str.extract(r'(\d+)').astype(int)
+         final_dlc = full_dlc_df.sort_values(by=['frame_num', 'keypoint'], ascending=[True, True]).drop(columns=['frame_num'])
+    else:
+         final_dlc = full_dlc_df # Return empty df if still empty
+    return final_dlc
+
+def filter_for_nose_butt(final_df):
+    """ 
+    Extracts only nose and butt keypoints by explicit name and sorts. 
+    (Version used in gt-distribution.py)
+    """
+    if 'keypoint' not in final_df.columns:
+         print("WARN: 'keypoint' column not found for extract_nose_butt_explicitly. Returning original DataFrame.")
+         return final_df
+    nose_butt = final_df[final_df['keypoint'].isin(['nose', 'butt'])]
+    nose_butt = nose_butt.sort_values(['frame','keypoint'])
+    return nose_butt
+
+# --- End of functions added for gt-distribution.py ---

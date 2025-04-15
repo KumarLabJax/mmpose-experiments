@@ -38,6 +38,8 @@ FORCE_CUDA="1"
 pip install -r requirements/build.txt
 # pip install numpy==1.21.6 --upgrade
 pip install mmengine
+pip install mmdeploy
+pip install tensorrt
 
 # Changing max allowed version changing mmdet to work with 2.2.0 in mmcv (was not compatible 2024/06. Outlined in link below)
 # https://github.com/open-mmlab/mmcv/issues/3096
