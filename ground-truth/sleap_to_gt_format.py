@@ -2,10 +2,10 @@
 import numpy as np
 import pandas as pd
 
-input_csv_path = '/projects/kumar-lab/choij/maze-gt-evaluation/frames/results/sleap-preds.csv'
+input_csv_path = '/projects/kumar-lab/choij/maze-gt-evaluation/frames/results/leap-input-scaling.csv'
 output_csv_path = '/projects/kumar-lab/choij/maze-gt-evaluation/gt-data-frames/'
 
-model_name = 'sleap_unet'
+model_name = 'sleap'
 # Load the CSV into a DataFrame
 df = pd.read_csv(input_csv_path)
 new_df = df.set_index('frame_idx')
