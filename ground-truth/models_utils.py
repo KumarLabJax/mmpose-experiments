@@ -1,6 +1,8 @@
 import pandas as pd
 import scipy
 import numpy as np
+import plotnine as p9
+import os
 
 
 def read_in_data(input_file):
@@ -915,3 +917,208 @@ def calculate_pixel_error(gt_data, pred_data):
 
     return pixel_errors
 # --- End restored function ---
+
+def save_plot(plot, output_dir, filename, **kwargs):
+    """Saves a plotnine plot object to a file, creating the directory if needed.
+
+    Args:
+        plot (p9.ggplot): The plotnine ggplot object to save.
+        output_dir (str): The directory path where the plot should be saved.
+        filename (str): The name for the output plot file (e.g., 'my_plot.png').
+        **kwargs: Additional keyword arguments passed to plot.save().
+    """
+    try:
+        if not os.path.exists(output_dir):
+            os.makedirs(output_dir)
+            print(f"Created output directory: {output_dir}")
+        filepath = os.path.join(output_dir, filename)
+        plot.save(filepath, **kwargs)
+        print(f"Plot saved to {filepath}")
+    except Exception as e:
+        print(f"Error saving plot {filename}: {e}")
+
+def load_all_models(configs, base_dir):
+    """Loads data for all models specified in the configuration list.
+
+    Args:
+        configs (list[dict]): A list of dictionaries, where each dictionary
+            defines a model and contains keys: 'name' (str), 'file' (str),
+            'loader' (callable).
+        base_dir (str): The base directory where model data files are located.
+
+    Returns:
+        dict[str, pd.DataFrame]: A dictionary mapping model names (str) to their
+            raw loaded pandas DataFrames. Models that failed to load are omitted.
+    """
+    all_models_data = {}
+    for config in configs:
+        model_name = config['name']
+        file_path = os.path.join(base_dir, config['file'])
+        # Check if loader function is provided in config
+        if 'loader' not in config or not callable(config['loader']):
+            print(f"Warning: No valid loader function specified for model {model_name}. Skipping.")
+            continue
+        loader_func = config['loader']
+        try:
+            all_models_data[model_name] = loader_func(file_path)
+            print(f"Loaded data for {model_name} from {file_path}")
+        except FileNotFoundError:
+            print(f"Error: File not found for model {model_name} at {file_path}. Skipping.")
+        except Exception as e:
+            print(f"Error loading data for model {model_name}: {e}. Skipping.")
+    return all_models_data
+
+def process_bu_dekr_data(df_raw, final_gt):
+    """Process bu_dekr model data with specialized handling for its unique keypoint structure.
+    
+    This function performs keypoint-by-keypoint processing to handle the bu_dekr model's 
+    predictions correctly. It applies filtering, renaming, and fills in missing frames 
+    for each keypoint separately, then combines them.
+    
+    Args:
+        df_raw (pd.DataFrame): Raw bu_dekr prediction data with columns 'frame', 'keypoint', 
+                              'probability', 'pos_x', 'pos_y', and 'model'.
+        final_gt (pd.DataFrame): Ground truth data with the expected structure.
+        
+    Returns:
+        pd.DataFrame: Processed and completed bu_dekr data ready for metrics calculation.
+    """
+    from models_utils import filter_keypoints_ofa, rename_ofa_predictions, ensure_complete_data
+    
+    print(f"Using specialized processing for bu_dekr...")
+    print(f"Raw shape: {df_raw.shape} rows")
+    
+    # 1. First, filter and rename keypoints
+    # We need to know what keypoint mapping to use
+    KEYPOINT_RENAME_MAPPING_OFA = {
+        'keypoint_0': 'keypoint_0',  # No change
+        'keypoint_1': 'keypoint_1',  # No change
+        'keypoint_2': 'keypoint_2',  # No change
+        'keypoint_7': 'keypoint_3',
+        'keypoint_19': 'keypoint_4',
+        'keypoint_22': 'keypoint_5', 
+        'keypoint_8': 'keypoint_6',
+        'keypoint_21': 'keypoint_7',
+        'keypoint_24': 'keypoint_8',
+        'keypoint_13': 'keypoint_9',
+        'keypoint_16': 'keypoint_10',
+        'keypoint_18': 'keypoint_11'
+    }
+    
+    filtered_df = filter_keypoints_ofa(df_raw)
+    renamed_df = rename_ofa_predictions(filtered_df, KEYPOINT_RENAME_MAPPING_OFA)
+    print(f"After filtering and renaming: {renamed_df.shape} rows")
+    
+    # 2. BEFORE frame standardization, split by keypoint and fill missing frames
+    unique_keypoints = renamed_df['keypoint'].unique()
+    print(f"Processing each keypoint separately. Found {len(unique_keypoints)} unique keypoints.")
+    
+    # Initialize empty list to store processed keypoint dataframes
+    keypoint_filled_dfs = []
+    
+    # Process each keypoint separately
+    for keypoint_name in unique_keypoints:
+        # Get data for just this keypoint
+        keypoint_df = renamed_df[renamed_df['keypoint'] == keypoint_name].copy()
+        
+        if len(keypoint_df) == 0:
+            continue
+        
+        print(f"Processing keypoint: {keypoint_name} with {len(keypoint_df)} rows")
+        
+        # Implement the logic of fill_empty_bu_dekr_ofa_kpts directly
+        # Extract frame numbers for consistent numbering
+        keypoint_df['frame_num'] = keypoint_df['frame'].str.extract(r'frame(\d+)').astype(int)
+        
+        # Get the range of frame numbers from min to max within this keypoint data
+        if len(keypoint_df) > 0:
+            min_frame = keypoint_df['frame_num'].min()
+            max_frame = keypoint_df['frame_num'].max()
+            
+            # Create range of all frame numbers this keypoint should have
+            all_frames = range(min_frame, max_frame + 1)
+            all_frames_df = pd.DataFrame({'frame_num': all_frames})
+            
+            # Merge to get a row for every frame, filling gaps with NaNs
+            merged_df = pd.merge(all_frames_df, keypoint_df, on='frame_num', how='left')
+            
+            # Fill in frame names and keypoint names for missing entries
+            merged_df['frame'] = merged_df['frame'].fillna('frame' + merged_df['frame_num'].astype(str).str.zfill(3))
+            merged_df['keypoint'] = merged_df['keypoint'].fillna(keypoint_name)
+            merged_df['model'] = merged_df['model'].fillna('bu_dekr')
+            
+            # Other columns remain NaN when missing
+            filled_keypoint_df = merged_df.drop(columns=['frame_num'])
+            
+            # Add to our list
+            keypoint_filled_dfs.append(filled_keypoint_df)
+            
+            print(f"  Expanded from {len(keypoint_df)} to {len(filled_keypoint_df)} rows")
+    
+    # 3. Combine all the filled keypoint dataframes
+    if keypoint_filled_dfs:
+        df_filled = pd.concat(keypoint_filled_dfs)
+        print(f"After filling missing frames per keypoint: {df_filled.shape} rows")
+    else:
+        print("Warning: No keypoint data found after filling process.")
+        df_filled = renamed_df.copy()
+    
+    # 4. Now standardize the frame names to match GT
+    raw_frames = sorted(df_filled['frame'].unique())
+    gt_frames = sorted(final_gt['frame'].unique())
+    
+    # Create frame mapping
+    frame_mapping = dict(zip(raw_frames, gt_frames[:len(raw_frames)]))
+    df_filled['frame'] = df_filled['frame'].map(frame_mapping)
+    
+    print(f"After frame mapping: {df_filled.shape} rows, {len(df_filled['frame'].unique())} unique frames")
+    
+    # 5. Finally apply ensure_complete_data
+    df_complete = ensure_complete_data(df_filled, final_gt)
+    print(f"After ensure_complete_data: {df_complete.shape} rows")
+    
+    return df_complete
+
+def process_superanimals_data(df_raw, final_gt):
+    """Process superanimals model data with specialized handling for its unique keypoint structure.
+    
+    This function skips keypoint renaming for superanimals data but standardizes frame names
+    to match ground truth format.
+    
+    Args:
+        df_raw (pd.DataFrame): Raw superanimals prediction data with columns 'frame', 'keypoint', 
+                              'probability', 'pos_x', 'pos_y', and 'model'.
+        final_gt (pd.DataFrame): Ground truth data with the expected structure.
+        
+    Returns:
+        pd.DataFrame: Processed and completed superanimals data ready for metrics calculation.
+    """
+    from models_utils import ensure_complete_data
+    
+    print(f"Using specialized processing for superanimals...")
+    
+    # Skip filtering entirely for superanimals - assume its keypoints already match what we need
+    print(f"Raw shape: {df_raw.shape} rows")
+    
+    # No need to rename keypoints for superanimals
+    df_renamed = df_raw.copy()
+    print(f"Keeping original keypoints for superanimals")
+    
+    # Apply frame standardization mapping (no skip)
+    model_unique_frames_sorted = sorted(df_renamed['frame'].unique())
+    gt_unique_frames_sorted = sorted(final_gt['frame'].unique())
+    
+    if len(model_unique_frames_sorted) == len(gt_unique_frames_sorted):
+        print(f"Standardizing frames for superanimals...")
+        frame_mapping = dict(zip(model_unique_frames_sorted, gt_unique_frames_sorted))
+        df_renamed['frame'] = df_renamed['frame'].map(frame_mapping)
+        df_renamed.dropna(subset=['frame'], inplace=True)
+        print(f"After frame mapping: {df_renamed.shape} rows, {len(df_renamed['frame'].unique())} unique frames")
+    else:
+        print(f"Warning: Frame count mismatch for superanimals. Proceeding without mapping.")
+    
+    # We still need to use ensure_complete_data to handle the GT format
+    df_complete = ensure_complete_data(df_renamed, final_gt)
+    print(f"After ensure_complete_data: {df_complete.shape} rows")
+    
+    return df_complete
