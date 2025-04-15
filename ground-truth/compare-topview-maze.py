@@ -5,9 +5,25 @@ import scipy
 import plotnine as p9
 from models_utils import *
 
+
+def log_pck_values(results_pck, filename="/projects/kumar-lab/choij/maze-gt-evaluation/gt-data-frames/pck_values/maze-models-superanimal-pck.csv"):
+    """Logs the PCK values for all models at different thresholds into a CSV file."""
+    df = pd.DataFrame(results_pck)
+    df.to_csv(filename, index=False)
+
+
 # Set up paths for the new dataset
 prefix_df_locations = '/projects/kumar-lab/choij/maze-gt-evaluation/gt-data-frames/'
 gt = str(prefix_df_locations) + 'gt_all_data.csv'
+# td_yolo_hrnet = str(prefix_df_locations) + 'topview/maze_td_yolo_hrnet_all_data.csv'
+# td_yolo_deeppose = str(prefix_df_locations) + 'topview/maze_td_yolo_deeppose_all_data.csv'
+# td_defdetr_deeppose = str(prefix_df_locations) + 'topview/maze_td_defdetr_deeppose_all_data.csv'
+# td_defdetr_hrnet = str(prefix_df_locations) + 'topview/maze_td_defdetr_hrnet_all_data.csv'
+# td_retinanet_deeppose = str(prefix_df_locations) + 'topview/maze_td_retinanet_deeppose_all_data.csv'
+# bu_dekr = str(prefix_df_locations) + 'topview/maze_bu_dekr_all_data.csv'
+# td_retinanet_hrnet = str(prefix_df_locations) + 'topview/maze_td_retinanet_hrnet_all_data.csv'
+# superanimals = str(prefix_df_locations) + 'topview/superanimals_all_data.csv'
+
 td_yolo_hrnet = str(prefix_df_locations) + 'maze-topview/maze_td_yolo_hrnet_all_data.csv'
 td_yolo_deeppose = str(prefix_df_locations) + 'maze-topview/maze_td_yolo_deeppose_all_data.csv'
 td_defdetr_deeppose = str(prefix_df_locations) + 'maze-topview/maze_td_defdetr_deeppose_all_data.csv'
@@ -15,6 +31,7 @@ td_defdetr_hrnet = str(prefix_df_locations) + 'maze-topview/maze_td_defdetr_hrne
 td_retinanet_deeppose = str(prefix_df_locations) + 'maze-topview/maze_td_retinanet_deeppose_all_data.csv'
 bu_dekr = str(prefix_df_locations) + 'maze-topview/maze_bu_dekr_all_data.csv'
 td_retinanet_hrnet = str(prefix_df_locations) + 'maze-topview/maze_td_retinanet_hrnet_all_data.csv'
+superanimals = str(prefix_df_locations) + 'maze-topview/superanimals_all_data.csv'
 
 
 # Read in the ground truth and model data
@@ -51,14 +68,23 @@ final_td_retinanet_hrnet = read_in_data(td_retinanet_hrnet)
 final_td_retinanet_hrnet = filter_keypoints_topview_nb(final_td_retinanet_hrnet)
 final_td_retinanet_hrnet = reformat_model_data(final_td_retinanet_hrnet,final_gt)
 
-all_models = [final_td_yolo_hrnet, final_td_yolo_deeppose, final_td_defdetr_deeppose, final_td_defdetr_hrnet, final_td_retinanet_deeppose, final_bu_dekr, final_td_retinanet_hrnet]  # Add other models here
-model_names = ['td_yolo_hrnet', 'td_yolo_deeppose', 'td_defdetr_deeppose', 'td_defdetr_hrnet', 'td_retinanet_deeppose', 'bu_dekr', 'td_retinanet_hrnet']  # Add other model names here
-model_speeds = ['9.71', '26.14', '15.66', '8.27', '13.68', '11.74', '7.39']  # Add other model speeds here
+# final_superanimals = read_in_data(superanimals)
+
+# all_models = [final_bu_dekr, final_td_defdetr_deeppose, final_td_defdetr_hrnet, final_td_retinanet_deeppose, final_td_retinanet_hrnet, final_td_yolo_deeppose, final_td_yolo_hrnet, final_superanimals]
+# model_names = ['bu_dekr', 'td_defdetr_deeppose', 'td_defdetr_hrnet', 'td_retinanet_deeppose', 'td_retinanet_hrnet', 'td_yolo_deeppose', 'td_yolo_hrnet', 'superanimals']
+
+# model_speeds = ['0', '0', '0', '0', '0', '0', '0', '0']  # Add other model speeds here
+
+
+all_models = [final_bu_dekr, final_td_defdetr_deeppose, final_td_defdetr_hrnet, final_td_retinanet_deeppose, final_td_retinanet_hrnet, final_td_yolo_deeppose, final_td_yolo_hrnet]
+model_names = ['bu_dekr', 'td_defdetr_deeppose', 'td_defdetr_hrnet', 'td_retinanet_deeppose', 'td_retinanet_hrnet', 'td_yolo_deeppose', 'td_yolo_hrnet']
+
+model_speeds = ['0', '0', '0', '0', '0', '0', '0']  # Add other model speeds here
 
 results_pck = []
 results_pixel = []
 results_rmse = []
-thresholds = np.arange(0.1, 1.1, 0.1)
+thresholds = np.round(np.arange(0.1, 1.1, 0.1), 1)
 pixel_distances = np.arange(10, 110, 10)
 num_keypoints = 2
 ones = np.ones((1,163))
@@ -75,8 +101,13 @@ for model_name, final_model in zip(model_names, all_models):
 
 
 pck_df = pd.DataFrame(results_pck)
+log_pck_values(results_pck)
 pixel_df = pd.DataFrame(results_pixel)
 rmse_df = pd.DataFrame(results_rmse)
+
+pck_df['Model'] = pd.Categorical(pck_df['Model'], categories=model_names, ordered=True)
+pixel_df['Model'] = pd.Categorical(pixel_df['Model'], categories=model_names, ordered=True)
+rmse_df['Model'] = pd.Categorical(rmse_df['Model'], categories=model_names, ordered=True)
 
 plot_pck = (
     p9.ggplot(pck_df, p9.aes(x='Threshold', y='PCK', color='Model')) +
@@ -106,7 +137,8 @@ speed_plot['Speed'] = model_speeds
 speed_plot['Speed'] = speed_plot['Speed'].astype(float)
 plot_speed_accuracy = (
     p9.ggplot(speed_plot, p9.aes(x='Speed', y='PCK', color='Model')) +
-    p9.geom_point(size=4) +
+    p9.geom_point() +
+    p9.ylim(0, 1) +
     p9.labs(x='Speed (fps)', y='PCK (0.5)') +
     p9.ggtitle('Speed vs. accuracy for keypoints') +
     p9.scale_color_brewer(type='qual', palette='Set1') +
@@ -116,7 +148,7 @@ plot_speed_accuracy = (
 plot_rmse = (
     p9.ggplot(rmse_df, p9.aes(x='Model', y='Average RMSE')) +
     p9.geom_point() +
-    # p9.scale_y_continuous(limits=(0, 25)) +  # Set y-axis limits
+    p9.scale_y_continuous(limits=(0, 450)) +  # Set y-axis limits
     p9.labs(x='Model', y='Average RMSE') +
     p9.ggtitle('Average RMSE for Each Model') +
     p9.scale_color_brewer(type='qual', palette='Set1') +
@@ -126,7 +158,12 @@ plot_rmse = (
 
 
 # Save the plots
-plot_pck.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/maze_topview_maze_pck_thresholds.png')
-plot_pixel.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/maze_topview_maze_pixel_threshold.png')
-plot_speed_accuracy.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/maze_topview_maze_speed_accuracy.png')
-plot_rmse.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/maze_topview_maze_rmse_keypoints.png')
+# plot_pck.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/topview_maze_pck_thresholds.svg')
+# plot_pixel.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/topview_maze_pixel_threshold.svg')
+# plot_speed_accuracy.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/topview_maze_speed_accuracy.svg')
+# plot_rmse.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/topview_maze_rmse_keypoints.svg')
+
+plot_pck.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/maze_topview_maze_pck_thresholds.svg')
+plot_pixel.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/maze_topview_maze_pixel_threshold.svg')
+plot_speed_accuracy.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/maze_topview_maze_speed_accuracy.svg')
+plot_rmse.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/maze_topview_maze_rmse_keypoints.svg')
