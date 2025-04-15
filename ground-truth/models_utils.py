@@ -182,33 +182,6 @@ def fill_empty_dlc_kpts(keypoint_df,keypoint_name):
 #     return final_dlc
 
 
-def calculate_pixel_error(gt_data, pred_data):
-    """
-    Calculating pixel error distances between the ground truth and prediction values per frame
-    Args:
-        gt_data: pandas dataframe with the columns [frame, keypoint, probaility, pose_x, pos_y, model]. 
-                frame is used to compare the correct frames to each other
-        pred_data: pandas dataframe in the same format as the gt as input to compare between these 
-                prediction pixel locations vs. gt
-    Returns:
-        pixel_errors: A list of arrays that contain a cdist between every single keypoint per frame.
-    """
-    pixel_errors = []
-    for i in range(len(gt_data)):
-        gt_x, gt_y = gt_data.iloc[i]['pos_x'], gt_data.iloc[i]['pos_y']
-        # Find the corresponding prediction in pred_data
-        ground_truth = np.array([[gt_x,gt_y]])
-        pred_x, pred_y = pred_data.iloc[i]['pos_x'], pred_data.iloc[i]['pos_y']
-        prediction = np.array([[pred_x,pred_y]])
-        np.array
-        error = scipy.spatial.distance.cdist(ground_truth,prediction)
-        pixel_errors.append(error)
-    return pixel_errors
-
-
-
-
-
 def get_gt_body_lengths(gt_data):
     """
     Calculate the Euclidean distance between 'nose' and 'butt' keypoints for each frame.
@@ -294,6 +267,68 @@ def get_gt_body_lengths_ofa(gt_data):
     # Calculate the Euclidean distance between nose and butt for each frame
     gt_body_length = np.linalg.norm(gt_nose_array - gt_butt_array, axis=1)
     return gt_body_length
+
+
+def calculate_distance_between_keypoints(df, keypoint1_name, keypoint2_name):
+    """Calculates the Euclidean distance between two specified keypoints for each frame.
+
+    This function computes the distance by extracting the coordinates for the two
+    specified keypoints for each frame present in the DataFrame.
+
+    Args:
+        df (pd.DataFrame): DataFrame containing keypoint data. Must include columns
+            'frame', 'keypoint', 'pos_x', 'pos_y'.
+        keypoint1_name (str): The name of the first keypoint (e.g., 'nose').
+        keypoint2_name (str): The name of the second keypoint (e.g., 'butt').
+
+    Returns:
+        np.ndarray: An array of Euclidean distances between the specified keypoints
+            for each frame where both keypoints are present.
+            Returns an empty array if keypoints are missing or data is insufficient.
+
+    Raises:
+        ValueError: If the required columns are missing or if the specified
+            keypoints are not found in the DataFrame.
+    """
+    required_cols = ['frame', 'keypoint', 'pos_x', 'pos_y']
+    if not all(col in df.columns for col in required_cols):
+        raise ValueError(f"DataFrame must contain columns: {required_cols}")
+
+    kpt1_data = df[df['keypoint'] == keypoint1_name]
+    kpt2_data = df[df['keypoint'] == keypoint2_name]
+
+    if kpt1_data.empty or kpt2_data.empty:
+        print(f"Warning: Could not find data for one or both keypoints: '{keypoint1_name}', '{keypoint2_name}'")
+        # Depending on strictness, could raise ValueError or return empty array
+        # Let's return empty for now, upstream logic should handle it.
+        return np.array([])
+
+    # Align frames - merge to ensure we only calculate for frames with *both* keypoints
+    merged_kpts = pd.merge(kpt1_data, kpt2_data, on='frame', suffixes=('_1', '_2'), how='inner')
+
+    if merged_kpts.empty:
+        print(f"Warning: No common frames found for keypoints '{keypoint1_name}' and '{keypoint2_name}'")
+        return np.array([])
+
+    # Extract coordinates
+    kpt1_x = merged_kpts['pos_x_1']
+    kpt1_y = merged_kpts['pos_y_1']
+    kpt2_x = merged_kpts['pos_x_2']
+    kpt2_y = merged_kpts['pos_y_2']
+
+    # Stack coordinates for distance calculation
+    kpt1_array = np.stack((kpt1_x, kpt1_y), axis=-1)
+    kpt2_array = np.stack((kpt2_x, kpt2_y), axis=-1)
+
+    # Calculate Euclidean distance
+    distances = np.linalg.norm(kpt1_array - kpt2_array, axis=1)
+
+    # Return distances aligned with the frames in merged_kpts (useful for mapping)
+    # Return a Series for easier mapping later if needed?
+    # For now, returning array matches old functions.
+    # Need to ensure the mapping in calculate_all_metrics uses the correct frames
+    # return pd.Series(distances, index=merged_kpts['frame'])
+    return distances
 
 
 def get_pck(norm_factors, pred_error_distance, threshold, num_keypoints, use_absolute_threshold=False):
@@ -421,7 +456,7 @@ def compute_pck_for_thresholds(gt_body_lengths, pred_error_distance, num_keypoin
     return pck_values
 
 
-def compute_pck_for_kpt_distance(pred_error_distance, num_keypoints, pixel_distances):
+def compute_pck_for_kpt_distance(pred_error_distance, num_keypoints, pixel_distances, ones=None):
     """Computes PCK for a range of absolute pixel distances, penalizing misses.
 
     This function iterates through different absolute pixel distance thresholds
@@ -435,12 +470,17 @@ def compute_pck_for_kpt_distance(pred_error_distance, num_keypoints, pixel_dista
         num_keypoints (int): Number of keypoints per instance (e.g., frame).
         pixel_distances (list | np.ndarray): A list or array of absolute pixel
             distance thresholds (e.g., [10, 20, ..., 100]).
+        ones (np.ndarray, optional): Legacy argument, no longer used internally
+            but kept for backward compatibility. Defaults to None.
 
     Returns:
         list[float | np.nan]: A list containing the calculated PCK value for each
             pixel distance threshold. Contains np.nan if calculation fails.
     """
+    # NOTE: The 'ones' argument is ignored. The function calculates the required
+    # normalization factor internally before calling get_pck.
     pck_values = []
+
     # Determine number of GT instances based on expected length
     total_gt_keypoints = len(pred_error_distance)
     if total_gt_keypoints % num_keypoints != 0:
@@ -496,6 +536,66 @@ def calculate_rmse(gt_data, model_data):
     return average_rmse
 
 
+def ensure_complete_data(model_df, gt_df, fill_value=np.nan):
+    """Ensures model DataFrame has rows for all frame/keypoint pairs in the GT.
+
+    Performs a right merge of the model data onto the GT data based on
+    'frame' and 'keypoint', keeping all GT rows. Missing coordinate
+    values in the model data (pos_x, pos_y, probability) are filled
+    with the specified fill_value (defaulting to NaN).
+
+    Args:
+        model_df (pd.DataFrame): The model's prediction data.
+            Must contain 'frame', 'keypoint', 'pos_x', 'pos_y'.
+            Other columns like 'probability', 'model' might exist.
+        gt_df (pd.DataFrame): The ground truth data, used as the reference
+            for expected frame/keypoint pairs. Must contain 'frame', 'keypoint'.
+        fill_value (any, optional): The value to use for filling missing
+            coordinates and probability. Defaults to np.nan.
+
+    Returns:
+        pd.DataFrame: The model DataFrame expanded and filled to include all
+            frame/keypoint pairs present in the ground truth.
+    """
+    # Identify essential columns from model_df (frame, keypoint + coordinates)
+    # Keep track of other columns to preserve them if possible
+    essential_cols = ['frame', 'keypoint', 'pos_x', 'pos_y']
+    coord_cols = ['pos_x', 'pos_y']
+    optional_cols = ['probability'] # Add others like 'model' if needed
+    model_cols_to_use = essential_cols + [col for col in optional_cols if col in model_df.columns]
+
+    # Select only necessary columns from GT for the merge template
+    gt_template = gt_df[['frame', 'keypoint']].drop_duplicates()
+
+    # Right merge: keep all frame/keypoint pairs from gt_template
+    # Merge model data onto the template
+    merged_df = pd.merge(
+        gt_template,
+        model_df[model_cols_to_use],
+        on=['frame', 'keypoint'],
+        how='left'
+    )
+
+    # Fill missing coordinate values
+    fill_dict = {col: fill_value for col in coord_cols}
+    if 'probability' in merged_df.columns:
+        fill_dict['probability'] = fill_value # Or maybe 0?
+
+    filled_df = merged_df.fillna(value=fill_dict)
+
+    # Restore other columns if they existed in the original model_df
+    # (e.g., 'model' name) - fill potentially with a default or model name
+    if 'model' in model_df.columns:
+        model_name_val = model_df['model'].iloc[0] if not model_df.empty else 'unknown'
+        if 'model' not in filled_df.columns:
+             filled_df['model'] = model_name_val # Add the column
+        # Fill any NaNs potentially introduced by merge if 'model' wasn't a merge key
+        filled_df['model'] = filled_df['model'].fillna(model_name_val)
+
+    # Sort for consistency (optional but recommended)
+    filled_df = filled_df.sort_values(by=['frame', 'keypoint']).reset_index(drop=True)
+
+    return filled_df
 
 def reformat_model_data(model_data, gt_data):
     """
@@ -566,16 +666,24 @@ def calculate_all_metrics(gt_data, model_data_dict, model_configs, pck_threshold
     try:
         gt_nose_butt = nose_butt_extract(gt_data)
         gt_maze_corners = maze_corners_extract(gt_data)
-        # Use the appropriate body length function (assuming standard 'nose'/'butt')
-        # Get body lengths mapped to frames for easier lookup later
-        gt_nb_frames = gt_nose_butt[['frame']].drop_duplicates()
-        body_lengths_raw = get_gt_body_lengths(gt_data)
-        if len(gt_nb_frames) == len(body_lengths_raw):
-            frame_to_length_map = pd.Series(body_lengths_raw, index=gt_nb_frames['frame']).dropna()
+
+        # Calculate body lengths using the new general function
+        # Assuming standard 'nose'/'butt' for this specific GT dataset
+        body_lengths_raw = calculate_distance_between_keypoints(gt_data, 'nose', 'butt')
+
+        # Get unique frames from the GT relevant for body length calculation
+        # Need frames where *both* nose and butt exist for the calculation above
+        gt_kpt1 = gt_data[gt_data['keypoint'] == 'nose']
+        gt_kpt2 = gt_data[gt_data['keypoint'] == 'butt']
+        common_frames_df = pd.merge(gt_kpt1[['frame']], gt_kpt2[['frame']], on='frame', how='inner')
+        gt_body_length_frames = common_frames_df['frame'].unique()
+
+        # Create frame-to-length map using frames where length could be calculated
+        if len(gt_body_length_frames) == len(body_lengths_raw):
+            frame_to_length_map = pd.Series(body_lengths_raw, index=gt_body_length_frames).dropna()
         else:
-            print("Warning: Mismatch between number of frames in gt_nose_butt and calculated body_lengths. Body length PCK might be inaccurate.")
-            # Attempt to create map anyway, might have NaNs or incorrect mapping
-            frame_to_length_map = pd.Series(body_lengths_raw, index=gt_nb_frames['frame'] if len(gt_nb_frames) == len(body_lengths_raw) else None).dropna()
+            print("Warning: Mismatch between frames used for body length calculation and resulting lengths. Body length PCK might be inaccurate.")
+            frame_to_length_map = pd.Series().dropna() # Create empty Series
 
         if frame_to_length_map.empty:
              print("Warning: No valid frame-to-body length mapping created. Body length PCK will be skipped.")
@@ -752,3 +860,58 @@ def calculate_all_metrics(gt_data, model_data_dict, model_configs, pck_threshold
     rmse_df = pd.DataFrame(results_rmse) # Keep speed even if RMSE is NaN? Optional: .dropna(subset=['Average RMSE'])
 
     return pck_df, pixel_df, pixel_mc_df, rmse_df
+
+
+# --- Function restored for backward compatibility ---
+def calculate_pixel_error(gt_data, pred_data):
+    """
+    [Original] Calculating pixel error distances between the ground truth and prediction values per frame
+
+    Note: This function assumes gt_data and pred_data have the same length and
+          correspond row-by-row. It may fail if rows are missing in pred_data.
+          Prefer using error calculation after merging data for robustness.
+
+    Args:
+        gt_data: pandas dataframe with the columns [frame, keypoint, probaility, pose_x, pos_y, model].
+                frame is used to compare the correct frames to each other
+        pred_data: pandas dataframe in the same format as the gt as input to compare between these
+                prediction pixel locations vs. gt
+    Returns:
+        pixel_errors: A list of arrays that contain a cdist between every single keypoint per frame.
+    """
+    pixel_errors = []
+    if len(gt_data) != len(pred_data):
+        print(f"Warning (calculate_pixel_error): gt_data length ({len(gt_data)}) != pred_data length ({len(pred_data)}). Results may be inaccurate or cause errors.")
+        # Decide how to proceed: error, partial calculation, return empty?
+        # For now, attempt calculation up to the shorter length to mimic potential old behavior
+        # but this is risky. A ValueError might be safer.
+        # raise ValueError("Input DataFrames must have the same length for calculate_pixel_error")
+
+    min_len = min(len(gt_data), len(pred_data))
+    for i in range(min_len):
+        try:
+            gt_x, gt_y = gt_data.iloc[i]['pos_x'], gt_data.iloc[i]['pos_y']
+            pred_x, pred_y = pred_data.iloc[i]['pos_x'], pred_data.iloc[i]['pos_y']
+            # Check for NaN before creating arrays
+            if pd.isna(gt_x) or pd.isna(gt_y) or pd.isna(pred_x) or pd.isna(pred_y):
+                 pixel_errors.append(np.array([[np.nan]])) # Append NaN if any coordinate is NaN
+                 continue
+            ground_truth = np.array([[gt_x,gt_y]])
+            prediction = np.array([[pred_x,pred_y]])
+            error = scipy.spatial.distance.cdist(ground_truth,prediction)
+            pixel_errors.append(error)
+        except IndexError:
+            # This might happen if lengths mismatch despite initial check
+            print(f"Error (calculate_pixel_error): IndexError at index {i}. Check data alignment.")
+            pixel_errors.append(np.array([[np.nan]]))
+        except KeyError as e:
+            print(f"Error (calculate_pixel_error): Missing column {e} at index {i}.")
+            pixel_errors.append(np.array([[np.nan]]))
+
+    # If gt_data was longer, append NaNs for the remaining entries
+    # This aligns with potentially penalizing missing predictions if the caller assumes full length
+    for _ in range(min_len, len(gt_data)):
+        pixel_errors.append(np.array([[np.nan]]))
+
+    return pixel_errors
+# --- End restored function ---
