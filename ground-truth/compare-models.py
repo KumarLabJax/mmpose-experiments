@@ -12,12 +12,6 @@ import cv2
 import matplotlib.pyplot as plt
 
 
-def log_pck_values(results_pck, filename="/projects/kumar-lab/choij/maze-gt-evaluation/gt-data-frames/pck_values/maze-models-pck.csv"):
-    """Logs the PCK values for all models at different thresholds into a CSV file."""
-    df = pd.DataFrame(results_pck)
-    df.to_csv(filename, index=False)
-
-
 # Define paths
 gt_frames_directory = "/projects/kumar-lab/choij/maze-gt-evaluation/gt-data-frames/frames/"
 output_dir = "/projects/kumar-lab/choij/maze-gt-evaluation/plots/keypoint_visualizations/"
@@ -104,27 +98,6 @@ all_models = [final_bu_dekr, final_td_defdetr_deeppose, final_td_defdetr_hrnet, 
 model_names = ['bu_dekr', 'td_defdetr_deeppose', 'td_defdetr_hrnet', 'td_retinanet_deeppose', 'td_retinanet_hrnet', 'td_yolo_deeppose', 'td_yolo_hrnet', 'dlc', 'sleap']
 model_speeds = ['11.74', '15.66', '8.27', '13.68', '7.39', '26.14', '9.71', '42.21', '52.77']
 
-frame_files = sorted(os.listdir(gt_frames_directory))  # Ensure order
-# Process each frame in order
-for i, frame_file in enumerate(frame_files):
-    frame_path = os.path.join(gt_frames_directory, frame_file)
-    frame_keypoints_all_models = {}
-    for model_name, model_data in zip(model_names, all_models):
-        if model_name == 'sleap':
-            nose_butt = model_data
-        else:
-            nose_butt = nose_butt_extract(model_data)  # Extract nose-butt keypoints
-        frame_keypoints = nose_butt[nose_butt['frame'] == f"frame{i:03d}"]  # Filter by frame name
-        if frame_keypoints.empty:
-            print(f"Warning: No keypoints found for {model_name} in {frame_file}")
-            continue  # Skip this frame if no keypoints
-        # Set the output path for the image with keypoints
-        frame_file_prefix = os.path.splitext(frame_file)[0]  # Remove the file extension
-        output_path = os.path.join(output_dir, f"{frame_file_prefix}_{model_name}.png")
-        # Visualize keypoints on the image
-        # visualize_nose_butt_keypoints(frame_path, frame_keypoints, output_path)
-
-
 
 results_pck = []
 results_pixel = []
@@ -196,7 +169,7 @@ for model_name, final_model in zip(model_names, all_models):
 
 
 pck_df = pd.DataFrame(results_pck)
-log_pck_values(results_pck)
+log_pck_values(results_pck,"/projects/kumar-lab/choij/maze-gt-evaluation/gt-data-frames/pck_values/maze-models-pck.csv")
 pixel_df = pd.DataFrame(results_pixel)
 pixel_mc_df = pd.DataFrame(results_mc_pixel)
 rmse_df = pd.DataFrame(results_rmse)
