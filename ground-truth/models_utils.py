@@ -296,29 +296,82 @@ def get_gt_body_lengths_ofa(gt_data):
     return gt_body_length
 
 
-def get_pck(gt_body_lengths, pred_error_distance, threshold, num_keypoints):
-    """
-    Calculates pck for predicted keypoints against the ground truth.
+def get_pck(norm_factors, pred_error_distance, threshold, num_keypoints, use_absolute_threshold=False):
+    """Calculates PCK, handling NaN errors as incorrect and supporting relative/absolute thresholds.
 
-    This function calculates if a keypoint is within a given range (correct) or not (incorrect). 
-    It returns a value for number of correct and incorrect.
+    The Percentage of Correct Keypoints (PCK) is calculated based on whether the
+    prediction error for a keypoint falls below a specified threshold. The threshold
+    can be relative (normalized by a factor like body length) or absolute (pixel distance).
+    Missing predictions (represented by NaN in `pred_error_distance`) are counted as incorrect.
+
     Args:
-        gt_body_lengths: This is calculated in a previous step and is an array of the body lengths per frame
-        pred_error_distance: This is the pixel error distance that was calculated for one of the prediction models
-        threshold: This value is multiplied by the body length to give a normalized threshold for the correct and incorrect values
-        num_keypoints: The number of keypoints (will probabaly be 2, 4, or 6)
+        norm_factors (np.ndarray): Array of normalization factors (e.g., body lengths
+            per frame OR an array of 1s for absolute thresholds). The length
+            should correspond to the number of instances (e.g., frames).
+            NaN values in this array cause corresponding GT keypoints to be ignored.
+        pred_error_distance (np.ndarray): Array of pixel errors, corresponding 1:1
+            with the ground truth keypoints being evaluated. NaNs indicate misses.
+            The length must be `len(norm_factors[~np.isnan(norm_factors)]) * num_keypoints`.
+        threshold (float): The threshold value (percentage for relative,
+            pixels for absolute).
+        num_keypoints (int): Number of keypoints per normalization instance
+            (e.g., 2 for nose-butt relative to body length).
+        use_absolute_threshold (bool): If True, `threshold` is treated as an absolute
+            pixel distance, and `norm_factors` should ideally be an array of 1s.
+            If False (default), `threshold` is relative and multiplied by `norm_factors`.
+
     Returns:
-        correct, incorrect: Sums of counts of correct and incorrect keypoint predictions
+        float | np.nan: Percentage of Correct Keypoints (0.0 to 1.0). Returns np.nan
+            if calculation is impossible due to missing valid normalization factors
+            or length mismatches.
     """
-    repeated_body_lengths = np.repeat(gt_body_lengths, num_keypoints)
+    norm_factors = np.asarray(norm_factors)
+    pred_error_distance = np.asarray(pred_error_distance)
+
+    # Determine the set of GT keypoints to evaluate based on valid normalization factors
+    valid_norm_indices = ~np.isnan(norm_factors)
+    if not np.any(valid_norm_indices):
+        print("Warning: No valid normalization factors (body lengths or ones) found for PCK.")
+        return np.nan
+
+    # Expand valid_norm_indices to match the keypoint level
+    gt_indices_to_consider = np.repeat(valid_norm_indices, num_keypoints)
+
+    # Total number of GT keypoints that *should* be evaluated (denominator)
+    total_gt_keypoints = np.sum(gt_indices_to_consider)
+
+    if total_gt_keypoints == 0:
+         return np.nan # No keypoints to evaluate
+
+    # Check if the provided errors match the expected number of GT keypoints
+    # This check assumes pred_error_distance was already generated based *only* on the GT keypoints
+    # that have valid normalization factors. The upstream function MUST ensure this alignment.
+    if len(pred_error_distance) != total_gt_keypoints:
+         print(f"Warning: Length mismatch in get_pck. Expected pred_error_distance length {total_gt_keypoints} (based on valid norm factors), got {len(pred_error_distance)}. PCK will be inaccurate.")
+         # Cannot reliably calculate PCK if alignment is wrong.
+         return np.nan
+
+    # Repeat the *valid* normalization factors for threshold calculation
+    repeated_valid_norm_factors = np.repeat(norm_factors[valid_norm_indices], num_keypoints)
+
     correct = 0
-    incorrect = 0
-    for i in range(len(pred_error_distance)):
-        if pred_error_distance[i] <= (repeated_body_lengths[i] * threshold):
-            correct +=1
+    for i in range(total_gt_keypoints):
+        error = pred_error_distance[i]
+        # Incorrect if error is NaN
+        if np.isnan(error):
+            continue # Does not increment correct count
+
+        # Determine the actual threshold distance for this specific keypoint
+        if use_absolute_threshold:
+            threshold_dist = threshold
         else:
-            incorrect +=1
-    pck = correct / (correct + incorrect)
+            threshold_dist = repeated_valid_norm_factors[i] * threshold
+
+        # Correct if error is within threshold
+        if error <= threshold_dist:
+            correct += 1
+
+    pck = correct / total_gt_keypoints
     return pck
 
 
@@ -339,42 +392,74 @@ def maze_corners_extract(final_df):
 
 
 def compute_pck_for_thresholds(gt_body_lengths, pred_error_distance, num_keypoints, thresholds):
-    """
-    Compute pck for a range of thresholds (0.1 0.2 etc until 1.0).
+    """Computes PCK for a range of relative thresholds, penalizing misses.
 
-    This will be used to plot the pcks across a range.
+    This function iterates through different relative threshold values and calculates
+    PCK using the `get_pck` function. It assumes `pred_error_distance` contains
+    NaNs for missing keypoint predictions.
+
     Args:
-        gt_body_lengths: This is calculated in a previous step and is an array of the body lengths per frame
-        pred_error_distance: This is the pixel error distance that was calculated for one of the prediction models
-        num_keypoints: The number of keypoints (will probabaly be 2, 4, or 6)
-        thresholds: These values are multiplied by the body length to give a normalized threshold for the correct and incorrect values. 
-                    There are multiple threshold values.
+        gt_body_lengths (np.ndarray): Array of body lengths per frame. NaNs will cause
+            corresponding frames/keypoints to be excluded from PCK calculation base.
+        pred_error_distance (np.ndarray): Array of pixel errors corresponding 1:1
+            to the ground truth keypoints being evaluated. NaNs indicate misses
+            and count as incorrect within the `get_pck` calculation.
+        num_keypoints (int): Number of keypoints per frame (used for repeating norms).
+        thresholds (list | np.ndarray): A list or array of relative threshold values
+            (e.g., [0.1, 0.2, ..., 1.0]).
+
     Returns:
-        pck_values: list of pck values for all thresholds
+        list[float | np.nan]: A list containing the calculated PCK value for each
+            threshold. Contains np.nan if calculation fails for a threshold.
     """
     pck_values = []
+    # The core logic is now within get_pck. This function just calls it iteratively.
+    # Upstream function (calculate_all_metrics) must ensure alignment and NaN insertion.
     for threshold in thresholds:
-        pck = get_pck(gt_body_lengths, pred_error_distance, threshold, num_keypoints)
+        pck = get_pck(gt_body_lengths, pred_error_distance, threshold, num_keypoints, use_absolute_threshold=False)
         pck_values.append(pck)
     return pck_values
 
 
-def compute_pck_for_kpt_distance(pixel_distances, pred_error_distance, num_keypoints, ones):
-    """
-    Compute pck for a range of keypoint distances (10 to 100 pixels).
+def compute_pck_for_kpt_distance(pred_error_distance, num_keypoints, pixel_distances):
+    """Computes PCK for a range of absolute pixel distances, penalizing misses.
 
-    This will be used to plot the pcks across a range.
+    This function iterates through different absolute pixel distance thresholds
+    and calculates PCK using the `get_pck` function with an absolute threshold setting.
+    It assumes `pred_error_distance` contains NaNs for missing keypoint predictions.
+
     Args:
-        pixel_distances: Options of how far of a pixel distance is the threshold for a "hit"
-        pred_error_distance: This is the pixel error distance that was calculated for one of the prediction models
-        num_keypoints: The number of keypoints (will probabaly be 2, 4, or 6)
-        ones: just filled in 1s for the multiplier of the threshold
+        pred_error_distance (np.ndarray): Array of pixel errors corresponding 1:1
+            to the ground truth keypoints being evaluated. NaNs indicate misses
+            and count as incorrect within the `get_pck` calculation.
+        num_keypoints (int): Number of keypoints per instance (e.g., frame).
+        pixel_distances (list | np.ndarray): A list or array of absolute pixel
+            distance thresholds (e.g., [10, 20, ..., 100]).
+
     Returns:
-        pck_values: list of pck values for all pixel distances
+        list[float | np.nan]: A list containing the calculated PCK value for each
+            pixel distance threshold. Contains np.nan if calculation fails.
     """
     pck_values = []
+    # Determine number of GT instances based on expected length
+    total_gt_keypoints = len(pred_error_distance)
+    if total_gt_keypoints % num_keypoints != 0:
+        print(f"Warning: Length of errors {total_gt_keypoints} not divisible by num_keypoints {num_keypoints} in compute_pck_for_kpt_distance. Results may be inaccurate.")
+        # Decide how to handle: return NaNs, or proceed with floor?
+        # Let's return NaNs as the input is malformed relative to expectations.
+        return [np.nan] * len(pixel_distances)
+        # num_gt_instances = total_gt_keypoints // num_keypoints
+    else:
+         num_gt_instances = total_gt_keypoints // num_keypoints
+
+    if num_gt_instances == 0:
+        return [np.nan] * len(pixel_distances)
+
+    # Create the 'ones' array for absolute thresholding normalization factor
+    ones_for_calc = np.ones(num_gt_instances)
+
     for pixel_distance in pixel_distances:
-        pck = get_pck(ones, pred_error_distance, pixel_distance, num_keypoints)
+        pck = get_pck(ones_for_calc, pred_error_distance, pixel_distance, num_keypoints, use_absolute_threshold=True)
         pck_values.append(pck)
     return pck_values
 
@@ -436,3 +521,234 @@ def reformat_model_data(model_data, gt_data):
     # Sort and reset index for consistency
     model_data = model_data.sort_values(by=['frame', 'keypoint']).reset_index(drop=True)
     return model_data
+
+
+def calculate_all_metrics(gt_data, model_data_dict, model_configs, pck_thresholds, pixel_thresholds):
+    """Calculates PCK (penalizing misses), RMSE, and gathers speed for multiple models.
+
+    This function orchestrates the comparison between ground truth data and multiple
+    model predictions. It calculates:
+    1. Relative PCK (normalized by body length) for nose-butt keypoints.
+    2. Absolute PCK (pixel distance) for nose-butt keypoints.
+    3. Absolute PCK (pixel distance) for maze corner keypoints (excluding SLEAP).
+    4. Average RMSE across all keypoints.
+
+    PCK calculations use left merges to ensure all ground truth keypoints are
+    considered, and NaNs are inserted for missing predictions, which are then
+    penalized by the underlying `get_pck` function.
+
+    Args:
+        gt_data (pd.DataFrame): DataFrame containing the ground truth keypoint data.
+            Must include columns 'frame', 'keypoint', 'pos_x', 'pos_y'.
+        model_data_dict (dict[str, pd.DataFrame]): Dictionary mapping model names
+            (str) to their corresponding prediction DataFrames.
+        model_configs (list[dict]): List of model configuration dictionaries,
+            each containing at least 'name' (str) and 'speed' (float).
+        pck_thresholds (np.ndarray): Array of relative PCK thresholds (body length %).
+        pixel_thresholds (np.ndarray): Array of absolute PCK thresholds (pixels).
+
+    Returns:
+        tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+            A tuple containing four pandas DataFrames:
+            - pck_df: Relative PCK results (body length %) for nose-butt.
+            - pixel_df: Absolute PCK results (pixel distance) for nose-butt.
+            - pixel_mc_df: Absolute PCK results (pixel distance) for maze corners.
+            - rmse_df: Average RMSE and speed per model.
+            DataFrames contain columns like 'Model', 'Threshold', 'PCK', 'Average RMSE',
+            'Speed'. Rows with NaN PCK/RMSE values are dropped.
+    """
+    results_pck = []
+    results_pixel = []
+    results_mc_pixel = []
+    results_rmse = []
+
+    # Pre-calculate GT components
+    try:
+        gt_nose_butt = nose_butt_extract(gt_data)
+        gt_maze_corners = maze_corners_extract(gt_data)
+        # Use the appropriate body length function (assuming standard 'nose'/'butt')
+        # Get body lengths mapped to frames for easier lookup later
+        gt_nb_frames = gt_nose_butt[['frame']].drop_duplicates()
+        body_lengths_raw = get_gt_body_lengths(gt_data)
+        if len(gt_nb_frames) == len(body_lengths_raw):
+            frame_to_length_map = pd.Series(body_lengths_raw, index=gt_nb_frames['frame']).dropna()
+        else:
+            print("Warning: Mismatch between number of frames in gt_nose_butt and calculated body_lengths. Body length PCK might be inaccurate.")
+            # Attempt to create map anyway, might have NaNs or incorrect mapping
+            frame_to_length_map = pd.Series(body_lengths_raw, index=gt_nb_frames['frame'] if len(gt_nb_frames) == len(body_lengths_raw) else None).dropna()
+
+        if frame_to_length_map.empty:
+             print("Warning: No valid frame-to-body length mapping created. Body length PCK will be skipped.")
+             body_lengths_valid = False
+        else:
+             body_lengths_valid = True
+
+        # Count total GT keypoints for denominators
+        total_gt_nb_keypoints = len(gt_nose_butt)
+        total_gt_mc_keypoints = len(gt_maze_corners)
+
+    except KeyError as e:
+         print(f"Error processing ground truth data: Missing expected keypoint column {e}. Cannot calculate metrics.")
+         return pd.DataFrame(), pd.DataFrame(), pd.DataFrame(), pd.DataFrame()
+
+    speed_map = {config['name']: config['speed'] for config in model_configs}
+
+    for config in model_configs:
+        model_name = config['name']
+        if model_name not in model_data_dict:
+            # Warning should have been printed during loading
+            continue
+
+        final_model = model_data_dict[model_name]
+        required_cols = ['frame', 'keypoint', 'pos_x', 'pos_y']
+        if not all(col in final_model.columns for col in required_cols):
+             print(f"Warning: Model {model_name} data missing required columns ({required_cols}). Skipping metrics for this model.")
+             continue
+        if final_model.isnull().values.any():
+             print(f"Warning: Model {model_name} data contains NaN values. Metrics might be affected or fail.")
+             # Consider adding specific handling if NaNs are expected and need imputation/filtering
+
+
+        # Initialize metrics for this model (in case of errors)
+        rmse = np.nan
+        nb_pcks = [np.nan] * len(pck_thresholds)
+        nb_pck_pixel = [np.nan] * len(pixel_thresholds)
+        mc_pck_pixel = [np.nan] * len(pixel_thresholds)
+
+        try:
+            # --- Nose-butt calculations ---
+            nose_butt_pred = nose_butt_extract(final_model).copy()
+            # Left merge to keep all GT rows, fill missing predictions with NaN
+            aligned_nb = pd.merge(gt_nose_butt, nose_butt_pred, on=['frame', 'keypoint'], how='left', suffixes=('_gt', '_pred'))
+
+            if not aligned_nb.empty:
+                # Calculate errors, inserting NaN for missing predictions
+                nb_error_list = []
+                body_lengths_for_pck = [] # Need aligned body lengths
+                valid_gt_indices_nb = [] # Track indices of GT points used in PCK calc
+
+                # Prepare body lengths aligned with the *full* gt_nose_butt dataframe
+                aligned_nb['body_length'] = aligned_nb['frame'].map(frame_to_length_map)
+
+                for idx, row in aligned_nb.iterrows():
+                    # Only consider points where GT body length is valid for relative PCK
+                    if body_lengths_valid and not pd.isna(row['body_length']):
+                         valid_gt_indices_nb.append(idx)
+                         # Check if prediction exists and is valid
+                         if pd.isna(row['pos_x_pred']) or pd.isna(row['pos_y_pred']):
+                             nb_error_list.append(np.nan) # Missing prediction -> NaN error
+                         else:
+                             gt_pt = np.array([row['pos_x_gt'], row['pos_y_gt']])
+                             pred_pt = np.array([row['pos_x_pred'], row['pos_y_pred']])
+                             try:
+                                 error = scipy.spatial.distance.euclidean(gt_pt, pred_pt)
+                                 nb_error_list.append(error)
+                             except ValueError:
+                                 nb_error_list.append(np.nan) # Handle potential non-numeric data if any
+                         body_lengths_for_pck.append(row['body_length'])
+
+                nb_error_array = np.array(nb_error_list)
+                body_lengths_array = np.array(body_lengths_for_pck)
+
+                # Calculate PCK using the functions that now handle NaNs
+                if body_lengths_valid and len(nb_error_array) > 0:
+                    # We pass the body lengths corresponding *only* to the errors calculated
+                    # The get_pck function handles the mapping via num_keypoints=2
+                    # We need the per-frame body lengths repeated twice
+                    frame_body_lengths = body_lengths_array[::2] # Get per-frame lengths
+                    nb_pcks = compute_pck_for_thresholds(frame_body_lengths, nb_error_array, 2, pck_thresholds)
+                else:
+                     # Ensure nb_pcks is initialized if body lengths are invalid
+                     nb_pcks = [np.nan] * len(pck_thresholds)
+                     if not body_lengths_valid:
+                           print(f"Skipping {model_name} NB PCK (body %) due to invalid GT body lengths.")
+                     else:
+                           print(f"Skipping {model_name} NB PCK (body %) due to zero valid GT points found after alignment.")
+
+
+                # Pixel distance PCK (always uses 'ones' for norm factor)
+                # Generate error list considering ALL GT points, insert NaN for misses
+                nb_pixel_error_list = []
+                for idx, row in aligned_nb.iterrows(): # Iterate over full left merge again
+                     if pd.isna(row['pos_x_pred']) or pd.isna(row['pos_y_pred']):
+                         nb_pixel_error_list.append(np.nan)
+                     else:
+                         gt_pt = np.array([row['pos_x_gt'], row['pos_y_gt']])
+                         pred_pt = np.array([row['pos_x_pred'], row['pos_y_pred']])
+                         try:
+                              error = scipy.spatial.distance.euclidean(gt_pt, pred_pt)
+                              nb_pixel_error_list.append(error)
+                         except ValueError:
+                              nb_pixel_error_list.append(np.nan)
+
+                nb_pixel_error_array = np.array(nb_pixel_error_list)
+                if len(nb_pixel_error_array) == total_gt_nb_keypoints:
+                     nb_pck_pixel = compute_pck_for_kpt_distance(nb_pixel_error_array, 2, pixel_thresholds)
+                else:
+                     print(f"Warning: Length mismatch for {model_name} NB pixel PCK errors ({len(nb_pixel_error_array)}) vs GT ({total_gt_nb_keypoints}). Skipping.")
+                     nb_pck_pixel = [np.nan] * len(pixel_thresholds)
+            else:
+                print(f"Warning: Left merge for {model_name} NB resulted in empty DataFrame. Skipping NB PCK.")
+                # Initialize PCK results to NaN
+                nb_pcks = [np.nan] * len(pck_thresholds)
+                nb_pck_pixel = [np.nan] * len(pixel_thresholds)
+
+
+            # --- Maze corner calculations ---
+            if model_name == 'sleap':
+                 print(f"Skipping Maze Corner PCK calculation for model '{model_name}'.")
+                 mc_pck_pixel = [np.nan] * len(pixel_thresholds) # Ensure initialized
+            else:
+                maze_corners_pred = maze_corners_extract(final_model).copy()
+                aligned_mc = pd.merge(gt_maze_corners, maze_corners_pred, on=['frame', 'keypoint'], how='left', suffixes=('_gt', '_pred'))
+
+                if not aligned_mc.empty:
+                    # Calculate errors, inserting NaN for missing predictions
+                    mc_error_list = []
+                    for idx, row in aligned_mc.iterrows():
+                        if pd.isna(row['pos_x_pred']) or pd.isna(row['pos_y_pred']):
+                             mc_error_list.append(np.nan)
+                        else:
+                             gt_pt = np.array([row['pos_x_gt'], row['pos_y_gt']])
+                             pred_pt = np.array([row['pos_x_pred'], row['pos_y_pred']])
+                             try:
+                                 error = scipy.spatial.distance.euclidean(gt_pt, pred_pt)
+                                 mc_error_list.append(error)
+                             except ValueError:
+                                 mc_error_list.append(np.nan)
+
+                    mc_error_array = np.array(mc_error_list)
+
+                    if len(mc_error_array) == total_gt_mc_keypoints:
+                         mc_pck_pixel = compute_pck_for_kpt_distance(mc_error_array, 4, pixel_thresholds)
+                    else:
+                         print(f"Warning: Length mismatch for {model_name} MC pixel PCK errors ({len(mc_error_array)}) vs GT ({total_gt_mc_keypoints}). Skipping.")
+                         mc_pck_pixel = [np.nan] * len(pixel_thresholds)
+                else:
+                    print(f"Warning: Left merge for {model_name} MC resulted in empty DataFrame. Skipping MC PCK.")
+                    mc_pck_pixel = [np.nan] * len(pixel_thresholds)
+
+
+            # --- RMSE calculation ---
+            # calculate_rmse uses inner merge, so it only considers matching points
+            rmse = calculate_rmse(gt_data, final_model)
+
+        except Exception as e:
+             print(f"Error calculating metrics for model {model_name}: {e}")
+             # Metrics remain as initialized (NaN)
+
+        # --- Append results ---
+        results_rmse.append({'Model': model_name, 'Average RMSE': rmse, 'Speed': speed_map.get(model_name, np.nan)})
+        for i, threshold in enumerate(pck_thresholds):
+            results_pck.append({'Threshold': threshold, 'PCK': nb_pcks[i], 'Model': model_name})
+        for i, pixel_distance in enumerate(pixel_thresholds):
+            results_pixel.append({'Threshold': pixel_distance, 'PCK': nb_pck_pixel[i], 'Model': model_name})
+            results_mc_pixel.append({'Threshold': pixel_distance, 'PCK': mc_pck_pixel[i], 'Model': model_name})
+
+    # Create DataFrames and drop rows where calculations failed (resulted in NaN PCK/RMSE)
+    pck_df = pd.DataFrame(results_pck).dropna(subset=['PCK'])
+    pixel_df = pd.DataFrame(results_pixel).dropna(subset=['PCK'])
+    pixel_mc_df = pd.DataFrame(results_mc_pixel).dropna(subset=['PCK'])
+    rmse_df = pd.DataFrame(results_rmse) # Keep speed even if RMSE is NaN? Optional: .dropna(subset=['Average RMSE'])
+
+    return pck_df, pixel_df, pixel_mc_df, rmse_df
