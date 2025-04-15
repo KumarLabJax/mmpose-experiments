@@ -9,6 +9,7 @@ Features:
 - Calculates both relative (body-length normalized) and absolute (pixel) PCK
 - Generates comparison plots showing performance across thresholds
 - Includes RMSE calculation for overall accuracy assessment
+- Supports analysis of models from different data directories
 
 Usage:
     python compare-ofa-models.py
@@ -47,9 +48,14 @@ from models_utils import (
 )
 
 # --- Configuration ---
-BASE_DATA_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/gt-data-frames/ofa/'
+# Original data directory
+OFA_DATA_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/gt-data-frames/ofa/'
+# Additional data directory with trained_ofa_topview models
+TOPVIEW_OFA_DATA_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/gt-data-frames/ofa/trained_ofa_topview_and_ofa_gt/'
+# Third data directory with trained OFA models on OFA GT (without topview)
+TRAINED_OFA_DATA_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/gt-data-frames/ofa/trained_ofa_and_ofa_gt/'
+# Output directory for plots
 OUTPUT_PLOT_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/plots/'
-GT_FILE = os.path.join(BASE_DATA_DIR, 'ofa_gt_all_data.csv')
 
 # Keypoint mapping specific to OFA predictions
 KEYPOINT_RENAME_MAPPING_OFA = {
@@ -143,38 +149,47 @@ def process_standard_model(df_raw, final_gt, model_name):
     return df_complete
 
 
-def main():
-    """Runs the OFA model comparison workflow.
+def run_ofa_analysis(data_dir, output_suffix):
+    """Runs the OFA model comparison workflow for a specific data directory.
     
     This function:
     1. Loads ground truth data
-    2. Loads and preprocesses model data
+    2. Loads and preprocesses model data from the specified directory
     3. Calculates performance metrics
-    4. Generates and saves comparison plots
+    4. Generates and saves comparison plots with the specified suffix
+    
+    Args:
+        data_dir (str): Directory containing the OFA data files
+        output_suffix (str): Suffix to append to output filenames
     """
+    print(f"\n{'='*80}\nRunning analysis for data in: {data_dir}\n{'='*80}")
+    
+    # GT file path for this analysis
+    gt_file = os.path.join(data_dir, 'ofa_gt_all_data.csv')
+    
     # Load GT data
     try:
-        final_gt_raw = read_in_data(GT_FILE)  # Load raw GT first
-        print(f"Loaded ground truth data from {GT_FILE}")
+        final_gt_raw = read_in_data(gt_file)  # Load raw GT first
+        print(f"Loaded ground truth data from {gt_file}")
         if final_gt_raw.empty:
-            print("Error: Ground truth data is empty. Exiting.")
-            sys.exit(1)
+            print("Error: Ground truth data is empty. Skipping this analysis.")
+            return
         
         # Ensure GT data contains only the relevant keypoints (important for total count)
         gt_keypoints_expected = list(KEYPOINT_RENAME_MAPPING_OFA.values())
         final_gt = final_gt_raw[final_gt_raw['keypoint'].isin(gt_keypoints_expected)].copy()
         
         if final_gt.empty:
-            print("Error: Ground truth data empty after filtering for expected keypoints. Exiting.")
-            sys.exit(1)
+            print("Error: Ground truth data empty after filtering for expected keypoints. Skipping this analysis.")
+            return
         
         print(f"Filtered GT to {len(final_gt)} rows with expected keypoints.")
     except FileNotFoundError:
-        print(f"Error: Ground truth file not found at {GT_FILE}. Exiting.")
-        sys.exit(1)
+        print(f"Error: Ground truth file not found at {gt_file}. Skipping this analysis.")
+        return
     except Exception as e:
-        print(f"Error loading/filtering ground truth data from {GT_FILE}: {e}. Exiting.")
-        sys.exit(1)
+        print(f"Error loading/filtering ground truth data from {gt_file}: {e}. Skipping this analysis.")
+        return
 
     # Calculate GT body lengths map for normalization
     body_lengths_valid = False
@@ -211,10 +226,10 @@ def main():
 
     # --- Load Raw Model Data using our helper function ---
     print("\nLoading raw model data...")
-    raw_models_data = load_all_models(MODEL_CONFIGS_OFA, BASE_DATA_DIR)
+    raw_models_data = load_all_models(MODEL_CONFIGS_OFA, data_dir)
     if not raw_models_data:
-        print("Error: No model data could be loaded successfully. Exiting.")
-        sys.exit(1)
+        print(f"Error: No model data could be loaded successfully from {data_dir}. Skipping this analysis.")
+        return
 
     # --- Preprocess Loaded Model Data ---
     print("\nPreprocessing loaded model data...")
@@ -248,8 +263,8 @@ def main():
             continue
     
     if not all_models_data:
-        print("Error: No models could be successfully processed. Exiting.")
-        sys.exit(1)
+        print(f"Error: No models could be successfully processed from {data_dir}. Skipping this analysis.")
+        return
 
     # --- Calculate Metrics ---
     # Initialize result lists
@@ -344,8 +359,8 @@ def main():
     rmse_df = pd.DataFrame(results_rmse)
 
     if pck_df.empty and pixel_df.empty and rmse_df.empty:
-        print("\nError: No metrics could be calculated for any model. Exiting.")
-        sys.exit(1)
+        print(f"\nError: No metrics could be calculated for any model in {data_dir}. Skipping this analysis.")
+        return
 
     # --- Enforce Plot Order ---
     model_order = [config['name'] for config in MODEL_CONFIGS_OFA]
@@ -363,6 +378,15 @@ def main():
 
     # --- Create and Save Plots ---
     print("\nGenerating and saving plots...")
+    
+    # Create filenames with the specified suffix
+    pck_filename = f'ofa_pck_thresholds{output_suffix}.png'
+    pixel_filename = f'ofa_pixel_threshold{output_suffix}.png'
+    rmse_filename = f'ofa_rmse_keypoints{output_suffix}.png'
+    
+    # Create plot title with the directory information
+    dir_name = os.path.basename(os.path.normpath(data_dir))
+    plot_title_prefix = f'OFA ({dir_name})'
 
     # PCK vs. Body Length Threshold Plot
     if not pck_df.empty:
@@ -371,14 +395,14 @@ def main():
             p9.geom_line() +
             p9.geom_point() +
             p9.labs(x='Threshold (% Body Length)', y='PCK') +
-            p9.ggtitle('OFA PCK vs. Body Length Threshold') +
+            p9.ggtitle(f'{plot_title_prefix} PCK vs. Body Length Threshold') +
             p9.scale_y_continuous(limits=(0, 1.0)) +
             p9.scale_color_brewer(type='qual', palette='Set1') +
             p9.theme_bw()
         )
-        save_plot(plot_pck, OUTPUT_PLOT_DIR, 'ofa_pck_thresholds.png')
+        save_plot(plot_pck, OUTPUT_PLOT_DIR, pck_filename)
     else:
-        print("Skipping OFA PCK plot: No data.")
+        print(f"Skipping {plot_title_prefix} PCK plot: No data.")
 
     # PCK vs. Pixel Distance Plot
     if not pixel_df.empty:
@@ -387,14 +411,14 @@ def main():
             p9.geom_line() +
             p9.geom_point() +
             p9.labs(x='Threshold (pixels)', y='PCK') +
-            p9.ggtitle('OFA PCK vs. Pixel Distance') +
+            p9.ggtitle(f'{plot_title_prefix} PCK vs. Pixel Distance') +
             p9.scale_y_continuous(limits=(0, 1.0)) +
             p9.scale_color_brewer(type='qual', palette='Set1') +
             p9.theme_bw()
         )
-        save_plot(plot_pixel, OUTPUT_PLOT_DIR, 'ofa_pixel_threshold.png')
+        save_plot(plot_pixel, OUTPUT_PLOT_DIR, pixel_filename)
     else:
-        print("Skipping OFA Pixel plot: No data.")
+        print(f"Skipping {plot_title_prefix} Pixel plot: No data.")
 
     # RMSE Plot
     if not rmse_df.empty:
@@ -403,18 +427,42 @@ def main():
                 p9.ggplot(rmse_df, p9.aes(x='Model', y='Average RMSE', color='Model')) +
                 p9.geom_point(size=3) +
                 p9.labs(x='Model', y='Average RMSE (pixels)') +
-                p9.ggtitle('OFA Average RMSE per Model') +
+                p9.ggtitle(f'{plot_title_prefix} Average RMSE per Model') +
                 p9.scale_color_brewer(type='qual', palette='Set1') +
                 p9.theme_bw() +
                 p9.theme(axis_text_x=p9.element_text(angle=45, ha='right'))
             )
-            save_plot(plot_rmse, OUTPUT_PLOT_DIR, 'ofa_rmse_keypoints.png')
+            save_plot(plot_rmse, OUTPUT_PLOT_DIR, rmse_filename)
         except Exception as e:
-            print(f"Error creating/saving OFA RMSE plot: {e}")
+            print(f"Error creating/saving {plot_title_prefix} RMSE plot: {e}")
     else:
-        print("Skipping OFA RMSE plot: No data.")
+        print(f"Skipping {plot_title_prefix} RMSE plot: No data.")
 
-    print("\nOFA comparison script finished.")
+    print(f"\nOFA comparison for {data_dir} finished.")
+    return True
+
+
+def main():
+    """Runs the OFA model comparison workflow for all data directories."""
+    success = False
+    
+    # Run analysis on the original OFA data
+    if run_ofa_analysis(OFA_DATA_DIR, '_original'):
+        success = True
+        
+    # Run analysis on the topview+OFA data
+    if run_ofa_analysis(TOPVIEW_OFA_DATA_DIR, '_topview'):
+        success = True
+        
+    # Run analysis on the trained OFA models on OFA GT data
+    if run_ofa_analysis(TRAINED_OFA_DATA_DIR, '_trained_ofa'):
+        success = True
+    
+    if not success:
+        print("\nError: No analysis could be completed successfully. Exiting.")
+        sys.exit(1)
+        
+    print("\nAll OFA comparisons completed successfully.")
 
 
 if __name__ == "__main__":
