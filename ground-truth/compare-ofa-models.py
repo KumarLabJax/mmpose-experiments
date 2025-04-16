@@ -1,468 +1,424 @@
 """
-Script used to compare mmpose models on the OFA dataset with ground truth.
+Script to compare mmpose models on OFA dataset.
 
-This script loads and processes data from various pose estimation models on the OFA dataset,
-calculates performance metrics (PCK, RMSE), and generates comparison plots.
-
-Features:
-- Handles specialized processing for models with different keypoint structures (bu_dekr, superanimals)
-- Calculates both relative (body-length normalized) and absolute (pixel) PCK
-- Generates comparison plots showing performance across thresholds
-- Includes RMSE calculation for overall accuracy assessment
-- Supports analysis of models from different data directories
+This script evaluates various pose estimation models on the OFA (Open Field Arena)
+dataset ground truth. It calculates PCK metrics and RMSE, and produces comparison plots.
 
 Usage:
     python compare-ofa-models.py
-
-Requirements:
-    All input CSV files must be in the common format from upstream scripts.
-    The ground truth file and model data files must exist in the specified directories.
 """
 import pandas as pd
 import numpy as np
-import scipy
-import plotnine as p9
 import os
 import sys
-# Import necessary functions from models_utils
 from models_utils import (
     # General utilities
     read_in_data,
+    ensure_complete_data,
     save_plot,
     load_all_models,
-    
-    # OFA-specific functions
-    filter_keypoints_ofa,
-    rename_ofa_predictions,
-    ensure_complete_data,
     
     # Model-specific processing functions
     process_bu_dekr_data,
     process_superanimals_data,
     
-    # Metric calculation functions
-    calculate_distance_between_keypoints,
-    compute_pck_for_thresholds,
-    compute_pck_for_kpt_distance,
-    calculate_rmse,
+    # Metric calculation
+    calculate_metrics,
+    calculate_error_for_keypointid
 )
 
 # --- Configuration ---
-# Original data directory
-OFA_DATA_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/gt-data-frames/ofa/'
-# Additional data directory with trained_ofa_topview models
-TOPVIEW_OFA_DATA_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/gt-data-frames/ofa/trained_ofa_topview_and_ofa_gt/'
-# Third data directory with trained OFA models on OFA GT (without topview)
-TRAINED_OFA_DATA_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/gt-data-frames/ofa/trained_ofa_and_ofa_gt/'
-# Output directory for plots
+# Data directory 
+DATA_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/gt-data-frames/ofa/'
 OUTPUT_PLOT_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/plots/'
+GT_FILE = os.path.join(DATA_DIR, 'gt_all_data.csv')
 
-# Keypoint mapping specific to OFA predictions
-KEYPOINT_RENAME_MAPPING_OFA = {
-    'keypoint_0': 'keypoint_0',  # No change
-    'keypoint_1': 'keypoint_1',  # No change
-    'keypoint_2': 'keypoint_2',  # No change
-    'keypoint_7': 'keypoint_3',
-    'keypoint_19': 'keypoint_4',
-    'keypoint_22': 'keypoint_5',
-    'keypoint_8': 'keypoint_6',
-    'keypoint_21': 'keypoint_7',
-    'keypoint_24': 'keypoint_8',
-    'keypoint_13': 'keypoint_9',
-    'keypoint_16': 'keypoint_10',
-    'keypoint_18': 'keypoint_11'
+# These files still use our unified keypoints (l_ear, r_ear, nose, neck, l_shoulder, r_shoulder... butt)
+KEYPOINT_MAPPING = {
+    'OFA': 'OFA',
+    # bu_dekr has keypoints from 0-26, but we only care about the ones that map to our expected format
+    'bu_dekr': {
+        'keypoint_0': 'nose',
+        'keypoint_1': 'r_ear',
+        'keypoint_2': 'l_ear',
+        'keypoint_7': 'neck',
+        'keypoint_8': 'r_shoulder',
+        'keypoint_9': 'l_shoulder',
+        'keypoint_10': 'butt'
+    },
+    # Superanimals directly uses our expected format
+    'superanimals': 'superanimals'
 }
 
-# Define models
-MODEL_CONFIGS_OFA = [
-    # Order: bu_dekr, td_defdetr_deeppose, td_defdetr_hrnet, td_retinanet_deeppose,
-    #        td_retinanet_hrnet, td_yolo_deeppose, td_yolo_hrnet, superanimals
-    {'name': 'bu_dekr', 'file': 'bu_dekr_all_data.csv', 'loader': read_in_data},
-    {'name': 'td_defdetr_deeppose', 'file': 'td_defdetr_deeppose_all_data.csv', 'loader': read_in_data},
-    {'name': 'td_defdetr_hrnet', 'file': 'td_defdetr_hrnet_all_data.csv', 'loader': read_in_data},
-    {'name': 'td_retinanet_deeppose', 'file': 'td_retinanet_deeppose_all_data.csv', 'loader': read_in_data},
-    {'name': 'td_retinanet_hrnet', 'file': 'td_retinanet_hrnet_all_data.csv', 'loader': read_in_data},
-    {'name': 'td_yolo_deeppose', 'file': 'td_yolo_deeppose_all_data.csv', 'loader': read_in_data},
-    {'name': 'td_yolo_hrnet', 'file': 'td_yolo_hrnet_all_data.csv', 'loader': read_in_data},
-    {'name': 'superanimals', 'file': 'superanimals_all_data.csv', 'loader': read_in_data},
+# Configuration for each model we want to compare
+MODEL_CONFIGS = [
+    # mmpose models
+    {'name': 'bu_dekr', 'file': 'bu_dekr_all_data.csv', 'speed': 11.74},
+    {'name': 'superanimals', 'file': 'superanimals_all_data.csv', 'speed': 3.32},
+    {'name': 'td_defdetr_deeppose', 'file': 'td_defdetr_deeppose_all_data.csv', 'speed': 15.66},
+    {'name': 'td_defdetr_hrnet', 'file': 'td_defdetr_hrnet_all_data.csv', 'speed': 8.27},
+    {'name': 'td_retinanet_deeppose', 'file': 'td_retinanet_deeppose_all_data.csv', 'speed': 13.68},
+    {'name': 'td_retinanet_hrnet', 'file': 'td_retinanet_hrnet_all_data.csv', 'speed': 7.39},
+    {'name': 'td_yolo_deeppose', 'file': 'td_yolo_deeppose_all_data.csv', 'speed': 26.14},
+    {'name': 'td_yolo_hrnet', 'file': 'td_yolo_hrnet_all_data.csv', 'speed': 9.71},
 ]
 
-# Define analysis parameters
+# PCK thresholds to calculate metrics at
 PCK_THRESHOLDS = np.arange(0.1, 1.1, 0.1)  # Body-length normalized thresholds
-PIXEL_THRESHOLDS = np.arange(10, 110, 10)  # Absolute pixel thresholds
-OFA_NUM_KEYPOINTS = 12  # Number of keypoints used in OFA comparison
-# Keypoints used for body length normalization in OFA GT
-OFA_BODY_LENGTH_KP1 = 'keypoint_0'
-OFA_BODY_LENGTH_KP2 = 'keypoint_9'
+PIXEL_THRESHOLDS = np.arange(10, 110, 10)  # Pixel-based thresholds
+NUM_KEYPOINTS = 7  # l_ear, r_ear, nose, neck, l_shoulder, r_shoulder, butt
 
 
-def process_standard_model(df_raw, final_gt, model_name):
-    """Process standard model data using the standard OFA workflow.
-    
-    This function applies standard preprocessing steps to model data:
-    1. Filter keypoints
-    2. Rename keypoints (unless it's superanimals)
-    3. Standardize frame names
-    4. Ensure complete data with NaN padding for missing values
+def process_model_data(model_name, model_data, reference_data):
+    """Process model data based on its specific requirements.
     
     Args:
-        df_raw (pd.DataFrame): Raw model prediction data
-        final_gt (pd.DataFrame): Ground truth data
-        model_name (str): Name of the model being processed
+        model_name (str): Name of the model
+        model_data (pd.DataFrame): Raw model data
+        reference_data (pd.DataFrame): Ground truth data for reference
         
     Returns:
-        pd.DataFrame: Processed and completed model data
+        pd.DataFrame: Processed model data ready for evaluation
     """
-    # 1. Filter relevant keypoints
-    df_filtered = filter_keypoints_ofa(df_raw)
-    if df_filtered.empty:
-        print(f"Warning: Filtered DF is empty for {model_name}! Skipping model.")
-        return pd.DataFrame()  # Return empty DataFrame
+    print(f"Custom processing for model: {model_name}")
     
-    # 2. Rename keypoints
-    df_renamed = rename_ofa_predictions(df_filtered, KEYPOINT_RENAME_MAPPING_OFA)
-    
-    # 3. Standardize Frame Names
-    model_unique_frames_sorted = sorted(df_renamed['frame'].unique())
-    gt_unique_frames_sorted = sorted(final_gt['frame'].unique())
-    
-    if len(model_unique_frames_sorted) == len(gt_unique_frames_sorted):
-        print(f"Standardizing frames for {model_name} based on matching counts ({len(model_unique_frames_sorted)} frames)...")
-        frame_mapping = dict(zip(model_unique_frames_sorted, gt_unique_frames_sorted))
-        df_renamed['frame'] = df_renamed['frame'].map(frame_mapping)
-        df_renamed.dropna(subset=['frame'], inplace=True)
+    if model_name == 'bu_dekr':
+        return process_bu_dekr_data(model_data)
+    elif model_name == 'superanimals':
+        return process_superanimals_data(model_data, reference_data)
     else:
-        print(f"Warning: Frame count mismatch for {model_name} ({len(model_unique_frames_sorted)} vs {len(gt_unique_frames_sorted)} GT). Standardization mapping skipped; proceeding.")
-    
-    # 4. Ensure all GT frame/keypoint pairs exist
-    df_complete = ensure_complete_data(df_renamed, final_gt)
-    
-    # Final validation
-    if df_complete.empty:
-        print(f"Warning: Model data empty after preprocessing/completing for {model_name}. Skipping.")
-        return pd.DataFrame()
-    
-    total_gt_keypoints = len(final_gt)
-    if len(df_complete) != total_gt_keypoints:
-        print(f"Warning: Completed data length ({len(df_complete)}) != GT length ({total_gt_keypoints}) for {model_name}.")
-    
-    return df_complete
-
-
-def run_ofa_analysis(data_dir, output_suffix):
-    """Runs the OFA model comparison workflow for a specific data directory.
-    
-    This function:
-    1. Loads ground truth data
-    2. Loads and preprocesses model data from the specified directory
-    3. Calculates performance metrics
-    4. Generates and saves comparison plots with the specified suffix
-    
-    Args:
-        data_dir (str): Directory containing the OFA data files
-        output_suffix (str): Suffix to append to output filenames
-    """
-    print(f"\n{'='*80}\nRunning analysis for data in: {data_dir}\n{'='*80}")
-    
-    # GT file path for this analysis
-    gt_file = os.path.join(data_dir, 'ofa_gt_all_data.csv')
-    
-    # Load GT data
-    try:
-        final_gt_raw = read_in_data(gt_file)  # Load raw GT first
-        print(f"Loaded ground truth data from {gt_file}")
-        if final_gt_raw.empty:
-            print("Error: Ground truth data is empty. Skipping this analysis.")
-            return
+        # Standard processing for most models
+        print(f"Using standard processing for {model_name}")
+        model_data = model_data.copy()
         
-        # Ensure GT data contains only the relevant keypoints (important for total count)
-        gt_keypoints_expected = list(KEYPOINT_RENAME_MAPPING_OFA.values())
-        final_gt = final_gt_raw[final_gt_raw['keypoint'].isin(gt_keypoints_expected)].copy()
+        # Standardize frame names to match ground truth
+        model_data['frame'] = model_data['frame'].str.replace('frame', 'frame_').str.zfill(len('frame_000'))
         
-        if final_gt.empty:
-            print("Error: Ground truth data empty after filtering for expected keypoints. Skipping this analysis.")
-            return
-        
-        print(f"Filtered GT to {len(final_gt)} rows with expected keypoints.")
-    except FileNotFoundError:
-        print(f"Error: Ground truth file not found at {gt_file}. Skipping this analysis.")
-        return
-    except Exception as e:
-        print(f"Error loading/filtering ground truth data from {gt_file}: {e}. Skipping this analysis.")
-        return
-
-    # Calculate GT body lengths map for normalization
-    body_lengths_valid = False
-    frame_to_length_map = pd.Series(dtype=float)
-    
-    try:
-        # Calculate raw lengths using only relevant GT data
-        body_lengths_raw = calculate_distance_between_keypoints(
-            final_gt, OFA_BODY_LENGTH_KP1, OFA_BODY_LENGTH_KP2
-        )
-        
-        # Get frames where BOTH keypoints existed for the calculation
-        gt_kpt1 = final_gt[final_gt['keypoint'] == OFA_BODY_LENGTH_KP1]
-        gt_kpt2 = final_gt[final_gt['keypoint'] == OFA_BODY_LENGTH_KP2]
-        common_frames_df = pd.merge(gt_kpt1[['frame']], gt_kpt2[['frame']], on='frame', how='inner')
-        gt_body_length_frames = common_frames_df['frame'].unique()
-
-        if len(gt_body_length_frames) == len(body_lengths_raw):
-            frame_to_length_map = pd.Series(body_lengths_raw, index=gt_body_length_frames).dropna()
-            if not frame_to_length_map.empty:
-                body_lengths_valid = True
-            else:
-                print("Warning: Body length calculation resulted in empty Series after dropna.")
-        else:
-            print("Warning: Mismatch calculating GT body lengths. Relative PCK may be inaccurate.")
-
-        if not body_lengths_valid:
-            print("Warning: Could not create valid GT body length map. Relative PCK will be skipped.")
-    except Exception as e:
-        print(f"Error calculating GT body lengths: {e}. Relative PCK will be skipped.")
-
-    # Total GT keypoints (after filtering GT)
-    total_gt_keypoints = len(final_gt)
-
-    # --- Load Raw Model Data using our helper function ---
-    print("\nLoading raw model data...")
-    raw_models_data = load_all_models(MODEL_CONFIGS_OFA, data_dir)
-    if not raw_models_data:
-        print(f"Error: No model data could be loaded successfully from {data_dir}. Skipping this analysis.")
-        return
-
-    # --- Preprocess Loaded Model Data ---
-    print("\nPreprocessing loaded model data...")
-    all_models_data = {}
-    models_to_process = list(raw_models_data.keys())
-    
-    # Process each model with the appropriate method
-    for model_name in models_to_process:
-        try:
-            df_raw = raw_models_data[model_name]
-            
-            # Use specialized processing for specific models
-            if model_name == 'bu_dekr':
-                df_complete = process_bu_dekr_data(df_raw, final_gt)
-                if not df_complete.empty:
-                    all_models_data[model_name] = df_complete
-                    print(f"Successfully processed {model_name} with specialized flow.")
-            elif model_name == 'superanimals':
-                df_complete = process_superanimals_data(df_raw, final_gt)
-                if not df_complete.empty:
-                    all_models_data[model_name] = df_complete
-                    print(f"Successfully processed {model_name} with specialized flow.")
-            else:
-                # Use standard processing for other models
-                df_complete = process_standard_model(df_raw, final_gt, model_name)
-                if not df_complete.empty:
-                    all_models_data[model_name] = df_complete
-                    print(f"Successfully processed {model_name} with standard flow.")
-        except Exception as e:
-            print(f"Error during preprocessing for model {model_name}: {e}. Skipping.")
-            continue
-    
-    if not all_models_data:
-        print(f"Error: No models could be successfully processed from {data_dir}. Skipping this analysis.")
-        return
-
-    # --- Calculate Metrics ---
-    # Initialize result lists
-    print("\nCalculating metrics...")
-    results_pck = []
-    results_pixel = []
-    results_rmse = []
-    
-    # Dictionary to map models to speeds if available
-    speed_map = {}
-
-    for model_name in all_models_data.keys():
-        final_model = all_models_data[model_name]
-        # Initialize metrics
-        pcks = [np.nan] * len(PCK_THRESHOLDS)
-        pck_pixel = [np.nan] * len(PIXEL_THRESHOLDS)
-        rmse = np.nan
-        error_indices_for_relative_pck = []
-        keypoints_per_frame = OFA_NUM_KEYPOINTS
-
-        try:
-            # Merge GT with model predictions for this model
-            aligned_data = pd.merge(final_gt, final_model, on=['frame', 'keypoint'], how='left', suffixes=('_gt', '_pred'))
-            if aligned_data.empty:
-                print(f"Warning: Aligned data is empty for {model_name} after merge. Skipping metrics.")
-                continue
-
-            # Add body lengths from the previously calculated map
-            if body_lengths_valid:
-                aligned_data['body_length'] = aligned_data['frame'].map(frame_to_length_map)
-                # Identify indices where body length is valid
-                error_indices_for_relative_pck = aligned_data[~aligned_data['body_length'].isna()].index.tolist()
-
-            # --- Error Calculation (penalizing misses) ---
-            error_list = []
-            for _, row in aligned_data.iterrows():
-                if pd.isna(row['pos_x_pred']) or pd.isna(row['pos_y_pred']):
-                    # Model didn't predict this keypoint - penalize with NaN
-                    error_list.append(np.nan)
-                else:
-                    # Calculate Euclidean distance
-                    error = np.sqrt((row['pos_x_gt'] - row['pos_x_pred'])**2 + (row['pos_y_gt'] - row['pos_y_pred'])**2)
-                    error_list.append(error)
-
-            error_array = np.array(error_list)
-
-            # --- PCK Calculation ---
-            # Relative PCK
-            if body_lengths_valid and error_indices_for_relative_pck:
-                # Extract the errors corresponding ONLY to the indices where body length was valid
-                errors_for_relative_pck = error_array[error_indices_for_relative_pck]
-                
-                # Extract the corresponding aligned data subset to get frames and body lengths
-                relative_pck_subset_df = aligned_data.iloc[error_indices_for_relative_pck]
-                
-                # Get the unique frames and their corresponding unique body length
-                frame_body_length_map_subset = relative_pck_subset_df.drop_duplicates(subset=['frame'])[['frame', 'body_length']].set_index('frame')['body_length']
-                
-                if not frame_body_length_map_subset.empty:
-                    # The per-frame body lengths to pass to the PCK function
-                    frame_body_lengths = frame_body_length_map_subset.values
-                    
-                    # Calculate PCK using relative thresholds
-                    pcks = compute_pck_for_thresholds(frame_body_lengths, errors_for_relative_pck, OFA_NUM_KEYPOINTS, PCK_THRESHOLDS)
-                else:
-                    print(f"Skipping relative PCK for {model_name} (no valid frames/body lengths in subset).")
-            else:
-                print(f"Skipping relative PCK for {model_name} (no valid body lengths or corresponding points found).")
-
-            # Absolute PCK (Uses the full error_array calculated earlier)
-            if len(error_array) == total_gt_keypoints:
-                pck_pixel = compute_pck_for_kpt_distance(error_array, OFA_NUM_KEYPOINTS, PIXEL_THRESHOLDS)
-            else:
-                print(f"Warning: Mismatch for absolute PCK for {model_name}. Errors: {len(error_array)}, Expected GT: {total_gt_keypoints}.")
-
-            # --- RMSE Calculation ---
-            rmse = calculate_rmse(final_gt, final_model)
-            
-        except Exception as e:
-            print(f"Error calculating metrics for {model_name}: {e}")
-
-        # Append results
-        results_rmse.append({'Model': model_name, 'Average RMSE': rmse, 'Speed': speed_map.get(model_name)})
-        for i, threshold in enumerate(PCK_THRESHOLDS):
-            results_pck.append({'Threshold': threshold, 'PCK': pcks[i], 'Model': model_name})
-        for i, pixel_distance in enumerate(PIXEL_THRESHOLDS):
-            results_pixel.append({'Threshold': pixel_distance, 'PCK': pck_pixel[i], 'Model': model_name})
-
-    # --- Create DataFrames --- 
-    pck_df = pd.DataFrame(results_pck).dropna(subset=['PCK'])
-    pixel_df = pd.DataFrame(results_pixel).dropna(subset=['PCK'])
-    rmse_df = pd.DataFrame(results_rmse)
-
-    if pck_df.empty and pixel_df.empty and rmse_df.empty:
-        print(f"\nError: No metrics could be calculated for any model in {data_dir}. Skipping this analysis.")
-        return
-
-    # --- Enforce Plot Order ---
-    model_order = [config['name'] for config in MODEL_CONFIGS_OFA]
-    try:
-        if not pck_df.empty:
-            pck_df['Model'] = pd.Categorical(pck_df['Model'], categories=model_order, ordered=True)
-        if not pixel_df.empty:
-            pixel_df['Model'] = pd.Categorical(pixel_df['Model'], categories=model_order, ordered=True)
-        if not rmse_df.empty:
-            rmse_df['Model'] = pd.Categorical(rmse_df['Model'], categories=model_order, ordered=True)
-            rmse_df = rmse_df.sort_values('Model')
-        print(f"Enforced plot order: {model_order}")
-    except Exception as e:
-        print(f"Warning: Could not enforce plot order: {e}")
-
-    # --- Create and Save Plots ---
-    print("\nGenerating and saving plots...")
-    
-    # Create filenames with the specified suffix
-    pck_filename = f'ofa_pck_thresholds{output_suffix}.png'
-    pixel_filename = f'ofa_pixel_threshold{output_suffix}.png'
-    rmse_filename = f'ofa_rmse_keypoints{output_suffix}.png'
-    
-    # Create plot title with the directory information
-    dir_name = os.path.basename(os.path.normpath(data_dir))
-    plot_title_prefix = f'OFA ({dir_name})'
-
-    # PCK vs. Body Length Threshold Plot
-    if not pck_df.empty:
-        plot_pck = (
-            p9.ggplot(pck_df, p9.aes(x='Threshold', y='PCK', color='Model')) +
-            p9.geom_line() +
-            p9.geom_point() +
-            p9.labs(x='Threshold (% Body Length)', y='PCK') +
-            p9.ggtitle(f'{plot_title_prefix} PCK vs. Body Length Threshold') +
-            p9.scale_y_continuous(limits=(0, 1.0)) +
-            p9.scale_color_brewer(type='qual', palette='Set1') +
-            p9.theme_bw()
-        )
-        save_plot(plot_pck, OUTPUT_PLOT_DIR, pck_filename)
-    else:
-        print(f"Skipping {plot_title_prefix} PCK plot: No data.")
-
-    # PCK vs. Pixel Distance Plot
-    if not pixel_df.empty:
-        plot_pixel = (
-            p9.ggplot(pixel_df, p9.aes(x='Threshold', y='PCK', color='Model')) +
-            p9.geom_line() +
-            p9.geom_point() +
-            p9.labs(x='Threshold (pixels)', y='PCK') +
-            p9.ggtitle(f'{plot_title_prefix} PCK vs. Pixel Distance') +
-            p9.scale_y_continuous(limits=(0, 1.0)) +
-            p9.scale_color_brewer(type='qual', palette='Set1') +
-            p9.theme_bw()
-        )
-        save_plot(plot_pixel, OUTPUT_PLOT_DIR, pixel_filename)
-    else:
-        print(f"Skipping {plot_title_prefix} Pixel plot: No data.")
-
-    # RMSE Plot
-    if not rmse_df.empty:
-        try:
-            plot_rmse = (
-                p9.ggplot(rmse_df, p9.aes(x='Model', y='Average RMSE', color='Model')) +
-                p9.geom_point(size=3) +
-                p9.labs(x='Model', y='Average RMSE (pixels)') +
-                p9.ggtitle(f'{plot_title_prefix} Average RMSE per Model') +
-                p9.scale_color_brewer(type='qual', palette='Set1') +
-                p9.theme_bw() +
-                p9.theme(axis_text_x=p9.element_text(angle=45, ha='right'))
-            )
-            save_plot(plot_rmse, OUTPUT_PLOT_DIR, rmse_filename)
-        except Exception as e:
-            print(f"Error creating/saving {plot_title_prefix} RMSE plot: {e}")
-    else:
-        print(f"Skipping {plot_title_prefix} RMSE plot: No data.")
-
-    print(f"\nOFA comparison for {data_dir} finished.")
-    return True
+        # Ensure complete data with NaNs for any missing frames/keypoints
+        model_data = ensure_complete_data(model_data)
+        return model_data
 
 
 def main():
-    """Runs the OFA model comparison workflow for all data directories."""
-    success = False
+    """Run the OFA model comparison workflow."""
+    print("Starting comparison of mmpose models on OFA ground truth...")
     
-    # Run analysis on the original OFA data
-    if run_ofa_analysis(OFA_DATA_DIR, '_original'):
-        success = True
+    try:
+        # Load ground truth data
+        print(f"Loading ground truth data from {GT_FILE}")
+        gt_data = read_in_data(GT_FILE)
         
-    # Run analysis on the topview+OFA data
-    if run_ofa_analysis(TOPVIEW_OFA_DATA_DIR, '_topview'):
-        success = True
+        if gt_data.empty:
+            print(f"Error: Ground truth data is empty. Exiting.")
+            sys.exit(1)
+            
+        print(f"Loaded ground truth data with {len(gt_data)} rows")
         
-    # Run analysis on the trained OFA models on OFA GT data
-    if run_ofa_analysis(TRAINED_OFA_DATA_DIR, '_trained_ofa'):
-        success = True
-    
-    if not success:
-        print("\nError: No analysis could be completed successfully. Exiting.")
+        # Calculate body lengths for normalization
+        gt_body_lengths = calculate_body_lengths(gt_data)
+        print(f"Calculated body lengths for {len(gt_body_lengths)} frames")
+        
+        # Load all model data
+        all_models = load_all_models(DATA_DIR, MODEL_CONFIGS, process_model_data, gt_data)
+        
+        if not all_models:
+            print(f"Error: No models could be successfully loaded. Exiting.")
+            sys.exit(1)
+            
+        # Calculate metrics for all loaded models
+        print("\nCalculating metrics for all models...")
+        all_pck_results = []
+        all_pixel_results = []
+        all_rmse_results = []
+        
+        for model_name, model_data in all_models.items():
+            print(f"Calculating metrics for {model_name}...")
+            
+            # Align model data with ground truth
+            aligned_data = align_with_ground_truth(gt_data, model_data)
+            if model_name == 'superanimals':
+                print(f"Aligned data head for superanimals:\n{aligned_data.head(3)}")
+                print(f"NaN count in superanimals aligned data: {aligned_data.isna().sum().sum()}")
+            
+            if aligned_data.empty:
+                print(f"Warning: No valid data could be aligned for {model_name}. Skipping.")
+                continue
+                
+            # Calculate metrics
+            pck_results, pixel_results, rmse = calculate_model_metrics(
+                model_name, aligned_data, gt_body_lengths, 
+                PCK_THRESHOLDS, PIXEL_THRESHOLDS, 
+                is_superanimals=(model_name=='superanimals')
+            )
+            
+            all_pck_results.extend(pck_results)
+            all_pixel_results.extend(pixel_results)
+            all_rmse_results.append({'Model': model_name, 'RMSE': rmse})
+            
+        # Create DataFrames from results
+        pck_df = pd.DataFrame(all_pck_results)
+        pixel_df = pd.DataFrame(all_pixel_results)
+        rmse_df = pd.DataFrame(all_rmse_results)
+        
+        if pck_df.empty and pixel_df.empty and rmse_df.empty:
+            print(f"Error: No metrics could be calculated. Exiting.")
+            sys.exit(1)
+            
+        # Enforce model order based on configuration order
+        model_order = [config['name'] for config in MODEL_CONFIGS]
+        for df in [pck_df, pixel_df, rmse_df]:
+            if not df.empty and 'Model' in df.columns:
+                df['Model'] = pd.Categorical(df['Model'], categories=model_order, ordered=True)
+                
+        # Create and save plots
+        print("\nGenerating and saving plots...")
+        create_and_save_plots(pck_df, pixel_df, rmse_df)
+        
+        print("\nOFA model comparison completed.")
+        
+    except Exception as e:
+        print(f"Error in script execution: {e}")
         sys.exit(1)
+
+
+def calculate_body_lengths(data):
+    """Calculate body lengths from nose to butt for each frame.
+    
+    Args:
+        data (pd.DataFrame): Ground truth data with keypoints
         
-    print("\nAll OFA comparisons completed successfully.")
+    Returns:
+        dict: Mapping from frame name to body length
+    """
+    body_lengths = {}
+    frames = data['frame'].unique()
+    
+    for frame in frames:
+        frame_data = data[data['frame'] == frame]
+        
+        # Get nose and butt positions
+        nose_data = frame_data[frame_data['keypoint'] == 'nose']
+        butt_data = frame_data[frame_data['keypoint'] == 'butt']
+        
+        if len(nose_data) > 0 and len(butt_data) > 0:
+            nose_x, nose_y = nose_data.iloc[0]['x'], nose_data.iloc[0]['y']
+            butt_x, butt_y = butt_data.iloc[0]['x'], butt_data.iloc[0]['y']
+            
+            # Calculate Euclidean distance
+            length = np.sqrt((nose_x - butt_x)**2 + (nose_y - butt_y)**2)
+            body_lengths[frame] = length
+            
+    return body_lengths
+
+
+def align_with_ground_truth(gt_data, model_data):
+    """Align model predictions with ground truth data.
+    
+    Args:
+        gt_data (pd.DataFrame): Ground truth data
+        model_data (pd.DataFrame): Model prediction data
+        
+    Returns:
+        pd.DataFrame: Data frame with ground truth and predictions aligned
+    """
+    # Combine GT and model data
+    aligned = pd.merge(
+        gt_data, model_data,
+        on=['frame', 'keypoint'],
+        how='inner',
+        suffixes=('_gt', '')
+    )
+    
+    return aligned
+
+
+def calculate_model_metrics(model_name, aligned_data, body_lengths, pck_thresholds, pixel_thresholds, is_superanimals=False):
+    """Calculate PCK metrics and RMSE for a model.
+    
+    Args:
+        model_name (str): Name of the model
+        aligned_data (pd.DataFrame): Aligned ground truth and model predictions
+        body_lengths (dict): Body lengths per frame for normalization
+        pck_thresholds (list): Thresholds for body-length normalized PCK
+        pixel_thresholds (list): Thresholds for absolute pixel PCK
+        is_superanimals (bool): Whether this is the superanimals model (for debugging)
+        
+    Returns:
+        tuple: Lists of PCK results, pixel PCK results, and RMSE
+    """
+    # Calculate errors
+    aligned_data['error'] = aligned_data.apply(
+        lambda row: calculate_error_for_keypointid(row), axis=1
+    )
+    
+    if is_superanimals:
+        print(f"First 20 errors for superanimals:\n{aligned_data['error'].head(20)}")
+    
+    # Calculate RMSE
+    rmse = np.sqrt(np.mean(aligned_data['error']**2))
+    
+    # Calculate PCK at different thresholds
+    pck_results = []
+    pixel_results = []
+    
+    # For each keypoint
+    keypoints = aligned_data['keypoint'].unique()
+    
+    # For body-length normalized thresholds
+    for threshold in pck_thresholds:
+        # For each keypoint
+        for keypoint in keypoints:
+            keypoint_data = aligned_data[aligned_data['keypoint'] == keypoint]
+            
+            if keypoint_data.empty:
+                continue
+                
+            # Calculate normalized errors
+            normalized_errors = []
+            for _, row in keypoint_data.iterrows():
+                if row['frame'] in body_lengths and body_lengths[row['frame']] > 0:
+                    normalized_errors.append(row['error'] / body_lengths[row['frame']])
+                    
+            if normalized_errors:
+                # Calculate PCK - percentage of keypoints detected within threshold
+                pck = sum(e <= threshold for e in normalized_errors) / len(normalized_errors)
+                
+                # Record result
+                pck_results.append({
+                    'Model': model_name,
+                    'Threshold': threshold,
+                    'Keypoint': keypoint,
+                    'PCK': pck
+                })
+                
+    # For absolute pixel thresholds
+    for threshold in pixel_thresholds:
+        # For each keypoint
+        for keypoint in keypoints:
+            keypoint_data = aligned_data[aligned_data['keypoint'] == keypoint]
+            
+            if keypoint_data.empty:
+                continue
+                
+            # Calculate PCK directly from errors in pixels
+            errors = keypoint_data['error'].values
+            pck = sum(e <= threshold for e in errors) / len(errors)
+            
+            # Record result
+            pixel_results.append({
+                'Model': model_name,
+                'Threshold': threshold,
+                'Keypoint': keypoint,
+                'PCK': pck
+            })
+            
+    if is_superanimals:
+        # Debug print PCK values for superanimals
+        pck_df = pd.DataFrame(pck_results)
+        pixel_df = pd.DataFrame(pixel_results)
+        print(f"PCK values for superanimals:\n{pck_df[pck_df['Model']=='superanimals'].head(10)}")
+        print(f"Pixel PCK values for superanimals:\n{pixel_df[pixel_df['Model']=='superanimals'].head(10)}")
+    
+    return pck_results, pixel_results, rmse
+
+
+def create_and_save_plots(pck_df, pixel_df, rmse_df):
+    """Create and save all comparison plots.
+    
+    Args:
+        pck_df (pd.DataFrame): Body-length normalized PCK results
+        pixel_df (pd.DataFrame): Absolute pixel PCK results
+        rmse_df (pd.DataFrame): RMSE results
+    """
+    from plotnine import (
+        ggplot, aes, geom_line, geom_point, facet_wrap, 
+        labs, theme_minimal, scale_color_brewer, theme, element_text,
+        geom_bar, coord_flip, scale_fill_brewer
+    )
+    
+    # Sort by model name
+    pck_df = pck_df.sort_values('Model')
+    pixel_df = pixel_df.sort_values('Model')
+    rmse_df = rmse_df.sort_values('Model')
+    
+    # Plot 1: PCK vs Threshold by keypoint
+    p1 = (
+        ggplot(pck_df, aes('Threshold', 'PCK', color='Model')) +
+        geom_line() +
+        geom_point() +
+        facet_wrap('~ Keypoint') +
+        labs(
+            title='PCK vs Normalized Threshold by Keypoint',
+            x='Threshold (proportion of body length)',
+            y='PCK'
+        ) +
+        theme_minimal() +
+        scale_color_brewer(type='qual', palette='Set1')
+    )
+    save_plot(p1, os.path.join(OUTPUT_PLOT_DIR, 'ofa_pck_by_keypoint.png'))
+    
+    # Plot 2: PCK vs Threshold across all keypoints
+    all_keypoints_pck = pck_df.groupby(['Model', 'Threshold']).mean(numeric_only=True).reset_index()
+    p2 = (
+        ggplot(all_keypoints_pck, aes('Threshold', 'PCK', color='Model')) +
+        geom_line() +
+        geom_point() +
+        labs(
+            title='PCK vs Normalized Threshold (All Keypoints)',
+            x='Threshold (proportion of body length)',
+            y='PCK'
+        ) +
+        theme_minimal() +
+        scale_color_brewer(type='qual', palette='Set1')
+    )
+    save_plot(p2, os.path.join(OUTPUT_PLOT_DIR, 'ofa_pck_all_keypoints.png'))
+    
+    # Plot 3: PCK vs Pixel Threshold by keypoint
+    p3 = (
+        ggplot(pixel_df, aes('Threshold', 'PCK', color='Model')) +
+        geom_line() +
+        geom_point() +
+        facet_wrap('~ Keypoint') +
+        labs(
+            title='PCK vs Pixel Threshold by Keypoint',
+            x='Threshold (pixels)',
+            y='PCK'
+        ) +
+        theme_minimal() +
+        scale_color_brewer(type='qual', palette='Set1')
+    )
+    save_plot(p3, os.path.join(OUTPUT_PLOT_DIR, 'ofa_pixel_pck_by_keypoint.png'))
+    
+    # Plot 4: PCK vs Pixel Threshold across all keypoints
+    all_keypoints_pixel = pixel_df.groupby(['Model', 'Threshold']).mean(numeric_only=True).reset_index()
+    p4 = (
+        ggplot(all_keypoints_pixel, aes('Threshold', 'PCK', color='Model')) +
+        geom_line() +
+        geom_point() +
+        labs(
+            title='PCK vs Pixel Threshold (All Keypoints)',
+            x='Threshold (pixels)',
+            y='PCK'
+        ) +
+        theme_minimal() +
+        scale_color_brewer(type='qual', palette='Set1')
+    )
+    save_plot(p4, os.path.join(OUTPUT_PLOT_DIR, 'ofa_pixel_pck_all_keypoints.png'))
+    
+    # Plot 5: RMSE comparison
+    p5 = (
+        ggplot(rmse_df, aes(x='Model', y='RMSE', fill='Model')) +
+        geom_bar(stat='identity') +
+        coord_flip() +
+        labs(
+            title='RMSE Comparison',
+            x='Model',
+            y='RMSE (pixels)'
+        ) +
+        theme_minimal() +
+        scale_fill_brewer(type='qual', palette='Set1')
+    )
+    save_plot(p5, os.path.join(OUTPUT_PLOT_DIR, 'ofa_rmse_comparison.png'))
 
 
 if __name__ == "__main__":

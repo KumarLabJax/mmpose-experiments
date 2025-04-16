@@ -1122,3 +1122,145 @@ def process_superanimals_data(df_raw, final_gt):
     print(f"After ensure_complete_data: {df_complete.shape} rows")
     
     return df_complete
+
+def process_topview_model(df_raw, final_gt):
+    """Process topview model data for maze dataset comparison.
+    
+    This function processes data from topview-trained models used for maze dataset evaluation:
+    1. Filters keypoints to only include nose and butt
+    2. Reformats model data to match ground truth format
+    
+    Args:
+        df_raw (pd.DataFrame): Raw model prediction data
+        final_gt (pd.DataFrame): Ground truth data for reference
+        
+    Returns:
+        pd.DataFrame: Processed model data aligned with ground truth
+    """
+    # Process the data
+    try:
+        # Filter to keep only nose and butt keypoints
+        model_data = filter_keypoints_topview_nb(df_raw)
+        
+        # Match format with ground truth
+        model_data = reformat_model_data(model_data, final_gt)
+        
+        return model_data
+    except Exception as e:
+        print(f"Error processing topview model: {e}")
+        return pd.DataFrame()  # Return empty DataFrame on error
+
+
+def calculate_metrics_for_model(gt_data, model_data, model_name, body_lengths, pck_thresholds, pixel_thresholds, num_keypoints=2):
+    """Calculate PCK and RMSE metrics for a model's performance.
+    
+    Args:
+        gt_data (pd.DataFrame): Ground truth data
+        model_data (pd.DataFrame): Model prediction data
+        model_name (str): Name of the model
+        body_lengths (list): Body lengths for normalization
+        pck_thresholds (list): Thresholds for relative PCK calculation
+        pixel_thresholds (list): Thresholds for absolute PCK calculation
+        num_keypoints (int): Number of keypoints per instance
+        
+    Returns:
+        tuple: (pck_results, pixel_results, rmse_result)
+            - pck_results: List of dicts with Threshold, PCK, and Model
+            - pixel_results: List of dicts with Threshold, PCK, and Model
+            - rmse_result: Dict with Model and Average RMSE
+    """
+    pck_results = []
+    pixel_results = []
+    
+    try:
+        # Calculate prediction errors (distances between GT and predictions)
+        errors = calculate_pixel_error(gt_data, model_data)
+        
+        # Calculate PCK metrics
+        pcks = compute_pck_for_thresholds(body_lengths, errors, num_keypoints, pck_thresholds)
+        pck_pixel = compute_pck_for_kpt_distance(errors, num_keypoints, pixel_thresholds)
+        
+        # Calculate RMSE
+        rmse = calculate_rmse(gt_data, model_data)
+        rmse_result = {'Model': model_name, 'Average RMSE': rmse}
+        
+        # Format PCK results for plotting
+        for i, threshold in enumerate(pck_thresholds):
+            pck_results.append({'Threshold': threshold, 'PCK': pcks[i], 'Model': model_name})
+            
+        for i, pixel_distance in enumerate(pixel_thresholds):
+            pixel_results.append({'Threshold': pixel_distance, 'PCK': pck_pixel[i], 'Model': model_name})
+            
+        return pck_results, pixel_results, rmse_result
+    except Exception as e:
+        print(f"Error calculating metrics for {model_name}: {e}")
+        return [], [], {'Model': model_name, 'Average RMSE': np.nan}
+
+
+def create_pck_plots(pck_df, pixel_df, rmse_df, output_dir, prefix, title_prefix):
+    """Create and save PCK and RMSE plots.
+    
+    Args:
+        pck_df (pd.DataFrame): DataFrame with PCK results
+        pixel_df (pd.DataFrame): DataFrame with pixel-based PCK results
+        rmse_df (pd.DataFrame): DataFrame with RMSE results
+        output_dir (str): Directory to save plots
+        prefix (str): Prefix for output filenames
+        title_prefix (str): Prefix for plot titles
+        
+    Returns:
+        tuple: (pck_plot, pixel_plot, rmse_plot) - The plot objects that were created
+    """
+    plots = {}
+    
+    # PCK vs. Body Length Threshold Plot
+    if not pck_df.empty:
+        plots['pck'] = (
+            p9.ggplot(pck_df, p9.aes(x='Threshold', y='PCK', color='Model')) +
+            p9.geom_line() +
+            p9.geom_point() +
+            p9.labs(x='Threshold (% Body Length)', y='PCK') +
+            p9.ggtitle(f'{title_prefix} PCK vs. Body Length Threshold') +
+            p9.scale_y_continuous(limits=(0, 1.0)) +
+            p9.scale_color_brewer(type='qual', palette='Set1') +
+            p9.theme_bw()
+        )
+        save_plot(plots['pck'], output_dir, f'{prefix}_pck_thresholds.png')
+    else:
+        print(f"Skipping {title_prefix} PCK plot: No data.")
+
+    # PCK vs. Pixel Distance Plot
+    if not pixel_df.empty:
+        plots['pixel'] = (
+            p9.ggplot(pixel_df, p9.aes(x='Threshold', y='PCK', color='Model')) +
+            p9.geom_line() +
+            p9.geom_point() +
+            p9.labs(x='Threshold (pixels)', y='PCK') +
+            p9.ggtitle(f'{title_prefix} PCK vs. Pixel Distance') +
+            p9.scale_y_continuous(limits=(0, 1.0)) +
+            p9.scale_color_brewer(type='qual', palette='Set1') +
+            p9.theme_bw()
+        )
+        save_plot(plots['pixel'], output_dir, f'{prefix}_pixel_threshold.png')
+    else:
+        print(f"Skipping {title_prefix} Pixel plot: No data.")
+
+    # RMSE Plot
+    if not rmse_df.empty:
+        try:
+            plots['rmse'] = (
+                p9.ggplot(rmse_df, p9.aes(x='Model', y='Average RMSE', color='Model')) +
+                p9.geom_point(size=3) +
+                p9.labs(x='Model', y='Average RMSE (pixels)') +
+                p9.ggtitle(f'{title_prefix} Average RMSE per Model') +
+                p9.scale_color_brewer(type='qual', palette='Set1') +
+                p9.theme_bw() +
+                p9.theme(axis_text_x=p9.element_text(angle=45, ha='right'))
+            )
+            save_plot(plots['rmse'], output_dir, f'{prefix}_rmse_keypoints.png')
+        except Exception as e:
+            print(f"Error creating/saving {title_prefix} RMSE plot: {e}")
+    else:
+        print(f"Skipping {title_prefix} RMSE plot: No data.")
+        
+    return plots

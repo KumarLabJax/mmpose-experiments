@@ -1,130 +1,372 @@
+"""
+Script used to compare topview-trained mmpose models on maze dataset ground truth.
 
+This script evaluates the performance of various pose estimation models that were 
+trained on the topview dataset but are being applied to the maze dataset ground truth.
+It calculates performance metrics (PCK, RMSE), and generates comparison plots.
+
+Features:
+- Evaluates topview-trained models against maze ground truth data
+- Handles specialized filtering for nose and butt keypoints in cross-dataset evaluation
+- Calculates both relative (body-length normalized) and absolute (pixel) PCK
+- Generates comparison plots showing performance across thresholds
+- Includes RMSE calculation for overall accuracy assessment
+- Can compare multiple datasets (topview and maze-topview)
+
+Usage:
+    python compare-topview-maze.py
+
+Requirements:
+    All input CSV files must be in the common format from upstream scripts.
+    The ground truth file must be from the maze dataset, while model files contain
+    predictions from topview-trained models applied to maze data.
+"""
 import pandas as pd
 import numpy as np
-import scipy
-import plotnine as p9
-from models_utils import *
-
-# Set up paths for the new dataset
-prefix_df_locations = '/projects/kumar-lab/choij/maze-gt-evaluation/gt-data-frames/'
-gt = str(prefix_df_locations) + 'gt_all_data.csv'
-td_yolo_hrnet = str(prefix_df_locations) + 'topview/maze_td_yolo_hrnet_all_data.csv'
-td_yolo_deeppose = str(prefix_df_locations) + 'topview/maze_td_yolo_deeppose_all_data.csv'
-td_defdetr_deeppose = str(prefix_df_locations) + 'topview/maze_td_defdetr_deeppose_all_data.csv'
-td_defdetr_hrnet = str(prefix_df_locations) + 'topview/maze_td_defdetr_hrnet_all_data.csv'
-td_retinanet_deeppose = str(prefix_df_locations) + 'topview/maze_td_retinanet_deeppose_all_data.csv'
-bu_dekr = str(prefix_df_locations) + 'topview/maze_bu_dekr_all_data.csv'
-td_retinanet_hrnet = str(prefix_df_locations) + 'topview/maze_td_retinanet_hrnet_all_data.csv'
-
-
-# Read in the ground truth and model data
-final_gt = read_in_data(gt)
-body_lengths = get_gt_body_lengths(final_gt)
-final_gt = nose_butt_extract(final_gt)
-
-# Read in the model CSVs
-final_td_yolo_hrnet = read_in_data(td_yolo_hrnet)
-final_td_yolo_hrnet = filter_keypoints_topview_nb(final_td_yolo_hrnet)
-final_td_yolo_hrnet = reformat_model_data(final_td_yolo_hrnet,final_gt)
-
-final_td_yolo_deeppose = read_in_data(td_yolo_deeppose)
-final_td_yolo_deeppose = filter_keypoints_topview_nb(final_td_yolo_deeppose)
-final_td_yolo_deeppose = reformat_model_data(final_td_yolo_deeppose,final_gt)
-
-final_td_defdetr_deeppose = read_in_data(td_defdetr_deeppose)
-final_td_defdetr_deeppose = filter_keypoints_topview_nb(final_td_defdetr_deeppose)
-final_td_defdetr_deeppose = reformat_model_data(final_td_defdetr_deeppose,final_gt)
-
-final_td_defdetr_hrnet = read_in_data(td_defdetr_hrnet)
-final_td_defdetr_hrnet = filter_keypoints_topview_nb(final_td_defdetr_hrnet)
-final_td_defdetr_hrnet = reformat_model_data(final_td_defdetr_hrnet,final_gt)
-
-final_td_retinanet_deeppose = read_in_data(td_retinanet_deeppose)
-final_td_retinanet_deeppose = filter_keypoints_topview_nb(final_td_retinanet_deeppose)
-final_td_retinanet_deeppose = reformat_model_data(final_td_retinanet_deeppose,final_gt)
-
-final_bu_dekr = read_in_data(bu_dekr)
-final_bu_dekr = filter_keypoints_topview_nb(final_bu_dekr)
-final_bu_dekr = reformat_model_data(final_bu_dekr,final_gt)
-
-final_td_retinanet_hrnet = read_in_data(td_retinanet_hrnet)
-final_td_retinanet_hrnet = filter_keypoints_topview_nb(final_td_retinanet_hrnet)
-final_td_retinanet_hrnet = reformat_model_data(final_td_retinanet_hrnet,final_gt)
-
-all_models = [final_td_yolo_hrnet, final_td_yolo_deeppose, final_td_defdetr_deeppose, final_td_defdetr_hrnet, final_td_retinanet_deeppose, final_bu_dekr, final_td_retinanet_hrnet]  # Add other models here
-model_names = ['td_yolo_hrnet', 'td_yolo_deeppose', 'td_defdetr_deeppose', 'td_defdetr_hrnet', 'td_retinanet_deeppose', 'bu_dekr', 'td_retinanet_hrnet']  # Add other model names here
-model_speeds = ['9.71', '26.14', '15.66', '8.27', '13.68', '11.74', '7.39']  # Add other model speeds here
-
-results_pck = []
-results_pixel = []
-results_rmse = []
-thresholds = np.arange(0.1, 1.1, 0.1)
-pixel_distances = np.arange(10, 110, 10)
-num_keypoints = 2
-ones = np.ones((1,163))
-for model_name, final_model in zip(model_names, all_models):
-    errors = calculate_pixel_error(final_gt, final_model)
-    pcks = compute_pck_for_thresholds(body_lengths, errors, num_keypoints, thresholds)
-    pck_pixel = compute_pck_for_kpt_distance(pixel_distances, errors, num_keypoints, ones)
-    rmse = calculate_rmse(final_gt, final_model)
-    results_rmse.append({'Model': model_name, 'Average RMSE': rmse})
-    for i, threshold in enumerate(thresholds):
-        results_pck.append({'Threshold': threshold, 'PCK': pcks[i], 'Model': model_name})
-    for i, pixel_distance in enumerate(pixel_distances):
-        results_pixel.append({'Threshold': pixel_distance, 'PCK': pck_pixel[i], 'Model': model_name})
-
-
-pck_df = pd.DataFrame(results_pck)
-pixel_df = pd.DataFrame(results_pixel)
-rmse_df = pd.DataFrame(results_rmse)
-
-plot_pck = (
-    p9.ggplot(pck_df, p9.aes(x='Threshold', y='PCK', color='Model')) +
-    p9.geom_line() +
-    p9.geom_point() +
-    p9.labs(x='Threshold', y='PCK') +
-    p9.ggtitle('PCK vs. threshold of body percent for keypoints') +
-    p9.scale_color_brewer(type='qual', palette='Set1') +
-    p9.theme_bw()
+import os
+import sys
+import traceback
+from models_utils import (
+    # General utilities
+    read_in_data,
+    save_plot,
+    
+    # Topview-specific functions
+    filter_keypoints_topview_nb,
+    get_gt_body_lengths,
+    nose_butt_extract,
+    reformat_model_data,
+    process_topview_model,
+    
+    # Metric calculation functions
+    calculate_metrics_for_model,
+    create_pck_plots
 )
 
-plot_pixel = (
-    p9.ggplot(pixel_df, p9.aes(x='Threshold', y='PCK', color='Model')) +
-    p9.geom_line() +
-    p9.geom_point() +
-    p9.labs(x='Pixel', y='PCK') +
-    p9.ggtitle('PCK vs. threshold of pixel distance for keypoints') +
-    p9.scale_color_brewer(type='qual', palette='Set1') +
-    p9.theme_bw()
-)
+# --- Configuration ---
+# Data directory with maze GT
+DATA_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/gt-data-frames/'
+OUTPUT_PLOT_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/plots/'
+GT_FILE = os.path.join(DATA_DIR, 'gt_all_data.csv')
 
-# If you have speed information
-speed_plot = pck_df[pck_df['Threshold'] == 0.5]
-speed_plot['Speed'] = model_speeds
-speed_plot['Speed'] = speed_plot['Speed'].astype(float)
-plot_speed_accuracy = (
-    p9.ggplot(speed_plot, p9.aes(x='Speed', y='PCK', color='Model')) +
-    p9.geom_point(size=4) +
-    p9.labs(x='Speed (fps)', y='PCK (0.5)') +
-    p9.ggtitle('Speed vs. accuracy for keypoints') +
-    p9.scale_color_brewer(type='qual', palette='Set1') +
-    p9.theme_bw()
-)
+# Dataset directories
+TOPVIEW_DIR = 'topview'
+MAZE_TOPVIEW_DIR = 'maze-topview'
 
-plot_rmse = (
-    p9.ggplot(rmse_df, p9.aes(x='Model', y='Average RMSE')) +
-    p9.geom_point() +
-    # p9.scale_y_continuous(limits=(0, 25)) +  # Set y-axis limits
-    p9.labs(x='Model', y='Average RMSE') +
-    p9.ggtitle('Average RMSE for Each Model') +
-    p9.scale_color_brewer(type='qual', palette='Set1') +
-    p9.theme_bw()
-)
+# Model configs for maze-topview directory
+MAZE_TOPVIEW_CONFIGS = [
+    {'name': 'bu_dekr', 'file': f'{MAZE_TOPVIEW_DIR}/maze_bu_dekr_all_data.csv', 'speed': 11.74},
+    {'name': 'td_defdetr_deeppose', 'file': f'{MAZE_TOPVIEW_DIR}/maze_td_defdetr_deeppose_all_data.csv', 'speed': 15.66},
+    {'name': 'td_defdetr_hrnet', 'file': f'{MAZE_TOPVIEW_DIR}/maze_td_defdetr_hrnet_all_data.csv', 'speed': 8.27},
+    {'name': 'td_retinanet_deeppose', 'file': f'{MAZE_TOPVIEW_DIR}/maze_td_retinanet_deeppose_all_data.csv', 'speed': 13.68},
+    {'name': 'td_retinanet_hrnet', 'file': f'{MAZE_TOPVIEW_DIR}/maze_td_retinanet_hrnet_all_data.csv', 'speed': 7.39},
+    {'name': 'td_yolo_deeppose', 'file': f'{MAZE_TOPVIEW_DIR}/maze_td_yolo_deeppose_all_data.csv', 'speed': 26.14},
+    {'name': 'td_yolo_hrnet', 'file': f'{MAZE_TOPVIEW_DIR}/maze_td_yolo_hrnet_all_data.csv', 'speed': 9.71},
+]
+
+# Model configs for topview directory
+TOPVIEW_CONFIGS = [
+    {'name': 'bu_dekr', 'file': f'{TOPVIEW_DIR}/maze_bu_dekr_all_data.csv', 'speed': 11.74},
+    {'name': 'td_defdetr_deeppose', 'file': f'{TOPVIEW_DIR}/maze_td_defdetr_deeppose_all_data.csv', 'speed': 15.66},
+    {'name': 'td_defdetr_hrnet', 'file': f'{TOPVIEW_DIR}/maze_td_defdetr_hrnet_all_data.csv', 'speed': 8.27},
+    {'name': 'td_retinanet_deeppose', 'file': f'{TOPVIEW_DIR}/maze_td_retinanet_deeppose_all_data.csv', 'speed': 13.68},
+    {'name': 'td_retinanet_hrnet', 'file': f'{TOPVIEW_DIR}/maze_td_retinanet_hrnet_all_data.csv', 'speed': 7.39},
+    {'name': 'td_yolo_deeppose', 'file': f'{TOPVIEW_DIR}/maze_td_yolo_deeppose_all_data.csv', 'speed': 26.14},
+    {'name': 'td_yolo_hrnet', 'file': f'{TOPVIEW_DIR}/maze_td_yolo_hrnet_all_data.csv', 'speed': 9.71},
+]
+
+# Analysis parameters
+PCK_THRESHOLDS = np.arange(0.1, 1.1, 0.1)  # Body-length normalized thresholds
+PIXEL_THRESHOLDS = np.arange(10, 110, 10)  # Absolute pixel thresholds
+NUM_KEYPOINTS = 2  # Number of keypoints (nose and butt)
 
 
+def check_file_existence():
+    """Check if all the model data files exist for both datasets.
+    
+    Returns:
+        tuple: (topview_exists, maze_topview_exists, topview_count, maze_topview_count) booleans and counts
+    """
+    print("\n========== CHECKING FILE EXISTENCE ==========")
+    
+    # Check topview files
+    print("\nChecking topview directory files:")
+    topview_exists = False
+    topview_count = 0
+    for config in TOPVIEW_CONFIGS:
+        file_path = os.path.join(DATA_DIR, config['file'])
+        exists = os.path.exists(file_path)
+        print(f"  {config['name']}: {file_path} - {'EXISTS' if exists else 'MISSING'}")
+        if exists:
+            topview_exists = True
+            topview_count += 1
+    
+    # Check maze-topview files
+    print("\nChecking maze-topview directory files:")
+    maze_topview_exists = False
+    maze_topview_count = 0
+    for config in MAZE_TOPVIEW_CONFIGS:
+        file_path = os.path.join(DATA_DIR, config['file'])
+        exists = os.path.exists(file_path)
+        print(f"  {config['name']}: {file_path} - {'EXISTS' if exists else 'MISSING'}")
+        if exists:
+            maze_topview_exists = True
+            maze_topview_count += 1
+    
+    print(f"\nSummary: Topview files: {topview_count}/{len(TOPVIEW_CONFIGS)} PRESENT")
+    print(f"Summary: Maze-topview files: {maze_topview_count}/{len(MAZE_TOPVIEW_CONFIGS)} PRESENT")
+    print("=============================================\n")
+    
+    return topview_exists, maze_topview_exists, topview_count, maze_topview_count
 
-# Save the plots
-plot_pck.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/topview_maze_pck_thresholds.png')
-plot_pixel.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/topview_maze_pixel_threshold.png')
-plot_speed_accuracy.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/topview_maze_speed_accuracy.png')
-plot_rmse.save('/projects/kumar-lab/choij/maze-gt-evaluation/plots/topview_maze_rmse_keypoints.png')
+
+def load_and_process_model(model_config, gt_data):
+    """Load and process a topview-trained model's predictions on maze data.
+    
+    Args:
+        model_config (dict): Model configuration with name and file path
+        gt_data (pd.DataFrame): Maze ground truth data for reference
+        
+    Returns:
+        pd.DataFrame: Processed model prediction data aligned with maze ground truth
+    """
+    file_path = os.path.join(DATA_DIR, model_config['file'])
+    print(f"Loading and processing {model_config['name']} from {file_path}")
+    
+    try:
+        # Check if file exists first
+        if not os.path.exists(file_path):
+            print(f"  ERROR: File does not exist: {file_path}")
+            return pd.DataFrame()
+        
+        # Load the raw data
+        model_data = read_in_data(file_path)
+        
+        # Check if data is empty
+        if model_data.empty:
+            print(f"  ERROR: Empty dataframe loaded from {file_path}")
+            return pd.DataFrame()
+        else:
+            print(f"  Successfully loaded data with {len(model_data)} rows")
+            
+        # Process using the shared utility function
+        processed_data = process_topview_model(model_data, gt_data)
+        
+        if processed_data.empty:
+            print(f"  ERROR: Empty dataframe after processing {model_config['name']}")
+            return pd.DataFrame()
+            
+        print(f"  Successfully processed data with {len(processed_data)} rows")
+        return processed_data
+    except Exception as e:
+        print(f"ERROR processing {model_config['name']}: {str(e)}")
+        traceback.print_exc()
+        return pd.DataFrame()  # Return empty DataFrame on error
+
+
+def process_dataset(model_configs, gt_data, dataset_name):
+    """Process all models in a dataset and calculate metrics.
+    
+    Args:
+        model_configs (list): List of model configurations to process
+        gt_data (pd.DataFrame): Ground truth data
+        dataset_name (str): Name of the dataset for reporting
+        
+    Returns:
+        tuple: Tuple containing (pck_df, pixel_df, rmse_df) DataFrames with metrics
+    """
+    print(f"\n===== PROCESSING {dataset_name.upper()} DATASET =====")
+    
+    # Load and process all model predictions
+    all_processed_models = {}
+    success_count = 0
+    total_models = len(model_configs)
+    
+    for config in model_configs:
+        model_name = config['name']
+        model_data = load_and_process_model(config, gt_data)
+        
+        if not model_data.empty:
+            all_processed_models[model_name] = model_data
+            print(f"Successfully processed {model_name} with {len(model_data)} rows")
+            success_count += 1
+        else:
+            print(f"FAILED to process {model_name}")
+    
+    print(f"\nProcessed {success_count}/{total_models} models for {dataset_name}")
+    
+    if not all_processed_models:
+        print(f"ERROR: No models could be successfully processed for {dataset_name}.")
+        return pd.DataFrame(), pd.DataFrame(), pd.DataFrame()
+        
+    # Calculate metrics for all successfully processed models
+    print(f"\nCalculating metrics for {dataset_name} dataset...")
+    all_pck_results = []
+    all_pixel_results = []
+    all_rmse_results = []
+    
+    # Calculate body lengths for normalization using GT
+    body_lengths = get_gt_body_lengths(gt_data)
+    print(f"Calculated {len(body_lengths)} body lengths for normalization")
+    
+    metrics_success_count = 0
+    for model_name, model_data in all_processed_models.items():
+        print(f"Calculating metrics for {model_name}...")
+        try:
+            pck_results, pixel_results, rmse_result = calculate_metrics_for_model(
+                gt_data, model_data, model_name, body_lengths, PCK_THRESHOLDS, PIXEL_THRESHOLDS, NUM_KEYPOINTS
+            )
+            
+            all_pck_results.extend(pck_results)
+            all_pixel_results.extend(pixel_results)
+            all_rmse_results.append(rmse_result)
+            metrics_success_count += 1
+            print(f"  Successfully calculated metrics for {model_name}")
+        except Exception as e:
+            print(f"  ERROR calculating metrics for {model_name}: {str(e)}")
+            traceback.print_exc()
+    
+    print(f"Successfully calculated metrics for {metrics_success_count}/{len(all_processed_models)} models")
+        
+    # Create DataFrames from results
+    pck_df = pd.DataFrame(all_pck_results).dropna(subset=['PCK'])
+    pixel_df = pd.DataFrame(all_pixel_results).dropna(subset=['PCK'])
+    rmse_df = pd.DataFrame(all_rmse_results)
+    
+    # Debug information to verify dataframes have content
+    print(f"PCK dataframe has {len(pck_df)} rows, {len(pck_df['Model'].unique() if not pck_df.empty else 0)} models")
+    print(f"Pixel PCK dataframe has {len(pixel_df)} rows")
+    print(f"RMSE dataframe has {len(rmse_df)} rows")
+    
+    if pck_df.empty:
+        print(f"WARNING: PCK dataframe is empty for {dataset_name}")
+    
+    # Enforce model order based on configuration order
+    model_order = [config['name'] for config in model_configs]
+    for df in [pck_df, pixel_df, rmse_df]:
+        if not df.empty and 'Model' in df.columns:
+            df['Model'] = pd.Categorical(df['Model'], categories=model_order, ordered=True)
+    
+    print(f"===== FINISHED PROCESSING {dataset_name.upper()} DATASET =====\n")
+    return pck_df, pixel_df, rmse_df
+
+
+def main():
+    """Run the topview maze model comparison workflow for both datasets."""
+    print("Starting comparison of topview-trained models on maze ground truth...")
+    
+    try:
+        # First check if all files exist in each directory
+        topview_exists, maze_topview_exists, topview_count, maze_topview_count = check_file_existence()
+        
+        if not topview_exists and not maze_topview_exists:
+            print("ERROR: No model files found in either directory. Please check paths.")
+            sys.exit(1)
+            
+        # Load ground truth data
+        print(f"Loading ground truth data from {GT_FILE}")
+        if not os.path.exists(GT_FILE):
+            print(f"ERROR: Ground truth file does not exist: {GT_FILE}")
+            sys.exit(1)
+            
+        final_gt_raw = read_in_data(GT_FILE)
+        
+        if final_gt_raw.empty:
+            print(f"ERROR: Ground truth data is empty. Exiting.")
+            sys.exit(1)
+        
+        # Extract only nose and butt keypoints from GT
+        final_gt = nose_butt_extract(final_gt_raw)
+        print(f"Prepared ground truth data with {len(final_gt)} rows and {final_gt['keypoint'].nunique()} unique keypoints")
+        
+        # Process maze-topview dataset if any files exist
+        if maze_topview_exists:
+            maze_topview_pck_df, maze_topview_pixel_df, maze_topview_rmse_df = process_dataset(
+                MAZE_TOPVIEW_CONFIGS, final_gt, "maze-topview"
+            )
+        else:
+            print("Skipping maze-topview dataset as no files were found")
+            maze_topview_pck_df = pd.DataFrame()
+            maze_topview_pixel_df = pd.DataFrame()
+            maze_topview_rmse_df = pd.DataFrame()
+        
+        # Process topview dataset if any files exist
+        if topview_exists:
+            topview_pck_df, topview_pixel_df, topview_rmse_df = process_dataset(
+                TOPVIEW_CONFIGS, final_gt, "topview"
+            )
+        else:
+            print("Skipping topview dataset as no files were found")
+            topview_pck_df = pd.DataFrame()
+            topview_pixel_df = pd.DataFrame()
+            topview_rmse_df = pd.DataFrame()
+        
+        # Create an output directory if it doesn't exist
+        if not os.path.exists(OUTPUT_PLOT_DIR):
+            os.makedirs(OUTPUT_PLOT_DIR)
+            print(f"Created output directory: {OUTPUT_PLOT_DIR}")
+        
+        # Generate and save plots for maze-topview dataset
+        if not maze_topview_pck_df.empty:
+            print("\nGenerating and saving plots for maze-topview dataset...")
+            try:
+                create_pck_plots(
+                    maze_topview_pck_df, 
+                    maze_topview_pixel_df, 
+                    maze_topview_rmse_df, 
+                    OUTPUT_PLOT_DIR, 
+                    'maze_topview_dataset', 
+                    'Maze-Topview Models on Maze Data'
+                )
+                
+                print(f"Maze-topview plots saved with prefix 'maze_topview_dataset' to {OUTPUT_PLOT_DIR}")
+                # Check if plot files were created
+                for filename in ['maze_topview_dataset_pck_thresholds.png', 'maze_topview_dataset_pixel_threshold.png', 'maze_topview_dataset_rmse_keypoints.png']:
+                    full_path = os.path.join(OUTPUT_PLOT_DIR, filename)
+                    if os.path.exists(full_path):
+                        print(f"  Plot file created: {filename}")
+                    else:
+                        print(f"  WARNING: Plot file not created: {filename}")
+            except Exception as e:
+                print(f"ERROR creating maze-topview plots: {str(e)}")
+                traceback.print_exc()
+        else:
+            print("No data available for maze-topview plots.")
+        
+        # Generate and save plots for topview dataset
+        if not topview_pck_df.empty:
+            print("\nGenerating and saving plots for topview dataset...")
+            try:
+                create_pck_plots(
+                    topview_pck_df, 
+                    topview_pixel_df, 
+                    topview_rmse_df, 
+                    OUTPUT_PLOT_DIR, 
+                    'topview_maze_dataset', 
+                    'Topview Models on Maze Data'
+                )
+                
+                print(f"Topview plots saved with prefix 'topview_maze_dataset' to {OUTPUT_PLOT_DIR}")
+                # Check if plot files were created
+                for filename in ['topview_maze_dataset_pck_thresholds.png', 'topview_maze_dataset_pixel_threshold.png', 'topview_maze_dataset_rmse_keypoints.png']:
+                    full_path = os.path.join(OUTPUT_PLOT_DIR, filename)
+                    if os.path.exists(full_path):
+                        print(f"  Plot file created: {filename}")
+                    else:
+                        print(f"  WARNING: Plot file not created: {filename}")
+            except Exception as e:
+                print(f"ERROR creating topview plots: {str(e)}")
+                traceback.print_exc()
+        else:
+            print("No data available for topview plots.")
+        
+        print("\nTopview-to-maze comparison completed for both datasets.")
+        
+    except Exception as e:
+        print(f"ERROR in script execution: {str(e)}")
+        traceback.print_exc()
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
