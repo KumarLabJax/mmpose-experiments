@@ -337,9 +337,19 @@ def get_pck(norm_factors, pred_error_distance, threshold, num_keypoints, use_abs
     """Calculates PCK, handling NaN errors as incorrect and supporting relative/absolute thresholds.
 
     The Percentage of Correct Keypoints (PCK) is calculated based on whether the
-    prediction error for a keypoint falls below a specified threshold. The threshold
-    can be relative (normalized by a factor like body length) or absolute (pixel distance).
-    Missing predictions (represented by NaN in `pred_error_distance`) are counted as incorrect.
+    prediction error for a keypoint falls within a certain threshold. This function
+    handles both relative thresholds (normalized by a factor like body length)
+    and absolute thresholds (pixel distance).
+
+    Key assumptions:
+    - `pred_error_distance` contains the pixel error for each keypoint, aligned
+      with the ground truth. NaN values in this array represent missed detections
+      and are treated as incorrect predictions.
+    - `norm_factors` provides the normalization factor for *each instance* (e.g., frame).
+      NaN values in `norm_factors` mean the corresponding instance (and its keypoints)
+      cannot be evaluated for relative PCK and are excluded from the denominator.
+    - For absolute PCK, `norm_factors` should be an array of 1s, and `use_absolute_threshold`
+      must be True.
 
     Args:
         norm_factors (np.ndarray): Array of normalization factors (e.g., body lengths
@@ -348,11 +358,12 @@ def get_pck(norm_factors, pred_error_distance, threshold, num_keypoints, use_abs
             NaN values in this array cause corresponding GT keypoints to be ignored.
         pred_error_distance (np.ndarray): Array of pixel errors, corresponding 1:1
             with the ground truth keypoints being evaluated. NaNs indicate misses.
-            The length must be `len(norm_factors[~np.isnan(norm_factors)]) * num_keypoints`.
+            The length must be `len(norm_factors[~np.isnan(norm_factors)]) * num_keypoints`
+            if used correctly (i.e., errors only passed for valid norm factors).
         threshold (float): The threshold value (percentage for relative,
             pixels for absolute).
         num_keypoints (int): Number of keypoints per normalization instance
-            (e.g., 2 for nose-butt relative to body length).
+            (e.g., 12 for OFA relative to body length).
         use_absolute_threshold (bool): If True, `threshold` is treated as an absolute
             pixel distance, and `norm_factors` should ideally be an array of 1s.
             If False (default), `threshold` is relative and multiplied by `norm_factors`.
@@ -368,33 +379,49 @@ def get_pck(norm_factors, pred_error_distance, threshold, num_keypoints, use_abs
     # Determine the set of GT keypoints to evaluate based on valid normalization factors
     valid_norm_indices = ~np.isnan(norm_factors)
     if not np.any(valid_norm_indices):
-        print("Warning: No valid normalization factors (body lengths or ones) found for PCK.")
+        # print("Warning: No valid normalization factors (body lengths or ones) found for PCK.")
         return np.nan
 
     # Expand valid_norm_indices to match the keypoint level
-    gt_indices_to_consider = np.repeat(valid_norm_indices, num_keypoints)
+    # This determines which rows in the potential error array correspond to valid instances
+    # Example: If norm_factors=[10, NaN, 20], num_keypoints=2
+    # valid_norm_indices = [True, False, True]
+    # gt_indices_to_consider = [True, True, False, False, True, True] <- This assumes error array *could* have length 6
+    # However, the calling function *should* only pass errors for valid instances.
+    # Let's re-evaluate this logic.
 
-    # Total number of GT keypoints that *should* be evaluated (denominator)
-    total_gt_keypoints = np.sum(gt_indices_to_consider)
+    # The length of pred_error_distance *must* match the number of keypoints belonging to *valid* instances.
+    num_valid_instances = np.sum(valid_norm_indices)
+    expected_error_len = num_valid_instances * num_keypoints
 
-    if total_gt_keypoints == 0:
-         return np.nan # No keypoints to evaluate
+    if len(pred_error_distance) != expected_error_len:
+        # print(f"Warning: Length mismatch for PCK. Errors provided: {len(pred_error_distance)}, Expected based on valid norms: {expected_error_len}.")
+        # This indicates an issue in the calling function (e.g., compute_pck_for_thresholds)
+        return np.nan
 
-    # Check if the provided errors match the expected number of GT keypoints
-    # This check assumes pred_error_distance was already generated based *only* on the GT keypoints
-    # that have valid normalization factors. The upstream function MUST ensure this alignment.
-    if len(pred_error_distance) != total_gt_keypoints:
-         print(f"Warning: Length mismatch in get_pck. Expected pred_error_distance length {total_gt_keypoints} (based on valid norm factors), got {len(pred_error_distance)}. PCK will be inaccurate.")
-         # Cannot reliably calculate PCK if alignment is wrong.
-         return np.nan
+    # Total number of GT keypoints that *should* be evaluated (denominator for PCK)
+    total_gt_keypoints_to_eval = expected_error_len
+
+    if total_gt_keypoints_to_eval == 0:
+        # print("Warning: Zero GT keypoints to evaluate for PCK after considering valid norms.")
+        return np.nan # Or maybe 0.0 or 1.0 depending on definition? NaN seems safer.
 
     # Repeat the *valid* normalization factors for threshold calculation
+    # Example: norm_factors=[10, NaN, 20] -> valid_norms = [10, 20]
+    # repeated_valid_norm_factors = [10, 10, 20, 20] for num_keypoints=2
     repeated_valid_norm_factors = np.repeat(norm_factors[valid_norm_indices], num_keypoints)
 
+    # Ensure lengths match after repeat
+    if len(repeated_valid_norm_factors) != len(pred_error_distance):
+        # print(f"Warning: Internal length mismatch in get_pck. Repeated norms: {len(repeated_valid_norm_factors)}, Errors: {len(pred_error_distance)}")
+        return np.nan
+
     correct = 0
-    for i in range(total_gt_keypoints):
+    # Iterate through the errors provided (which correspond to valid instances)
+    for i in range(total_gt_keypoints_to_eval):
         error = pred_error_distance[i]
-        # Incorrect if error is NaN
+
+        # Incorrect if error is NaN (missed detection)
         if np.isnan(error):
             continue # Does not increment correct count
 
@@ -402,13 +429,15 @@ def get_pck(norm_factors, pred_error_distance, threshold, num_keypoints, use_abs
         if use_absolute_threshold:
             threshold_dist = threshold
         else:
+            # Use the corresponding repeated normalization factor
             threshold_dist = repeated_valid_norm_factors[i] * threshold
 
         # Correct if error is within threshold
         if error <= threshold_dist:
             correct += 1
 
-    pck = correct / total_gt_keypoints
+    # Calculate final PCK
+    pck = correct / total_gt_keypoints_to_eval
     return pck
 
 
@@ -466,8 +495,8 @@ def compute_pck_for_kpt_distance(pred_error_distance, num_keypoints, pixel_dista
     It assumes `pred_error_distance` contains NaNs for missing keypoint predictions.
 
     Args:
-        pred_error_distance (np.ndarray): Array of pixel errors corresponding 1:1
-            to the ground truth keypoints being evaluated. NaNs indicate misses
+        pred_error_distance (np.ndarray): Array of pixel errors, corresponding 1:1
+            with the ground truth keypoints being evaluated. NaNs indicate misses
             and count as incorrect within the `get_pck` calculation.
         num_keypoints (int): Number of keypoints per instance (e.g., frame).
         pixel_distances (list | np.ndarray): A list or array of absolute pixel
