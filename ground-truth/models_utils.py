@@ -134,56 +134,6 @@ def fill_empty_dlc_kpts(keypoint_df,keypoint_name):
 
 
 
-# def fill_empty_bu_dekr_ofa_kpts(keypoint_df, keypoint_name):
-#     """
-#     Fills missing keypoints in a DataFrame with NaNs for a specified range of frame numbers.
-#     This function ensures that every frame in the specified range has a corresponding keypoint entry.
-#     If a keypoint is missing for a particular frame, the function fills it with NaNs and appropriate
-#     default values.
-
-#     Args:
-#         keypoint_df (pd.DataFrame): DataFrame containing keypoint data for specific frames.
-#                                     Must include 'frame' and 'probability' columns.
-#         keypoint_name (str): The name of the keypoint to be filled in missing frames.
-
-#     Returns:
-#         pd.DataFrame: A DataFrame with missing frames filled with NaNs and appropriate default values.
-#                       The DataFrame will have columns 'frame', 'keypoint', 'probability', 'pos_x', 'pos_y', and 'model'.
-#     """
-#     # Extract the numeric part of the 'frame' column to create 'frame_num'
-#     keypoint_df['frame_num'] = keypoint_df['frame'].str.extract(r'(\d+)').astype(int)
-#     # Get the range of frame numbers from min to max
-#     all_frames = range(keypoint_df['frame_num'].min(), keypoint_df['frame_num'].max() + 1)
-#     # Create a DataFrame with all possible frame numbers
-#     all_frames_df = pd.DataFrame({'frame_num': all_frames})
-#     # Merge the existing dataframe with the one containing all frames
-#     # Fill missing values with appropriate defaults
-#     merged_df = pd.merge(all_frames_df, keypoint_df, on='frame_num', how='left')
-#     # Fill NaN values in 'frame', 'keypoint', 'probability', 'pos_x', 'pos_y', and 'model' columns
-#     merged_df['frame'] = merged_df['frame'].fillna('frame' + merged_df['frame_num'].astype(str).str.zfill(3))
-#     merged_df['keypoint'] = merged_df['keypoint'].fillna(keypoint_name)
-#     merged_df['probability'] = merged_df['probability'].fillna(np.nan)
-#     merged_df['pos_x'] = merged_df['pos_x'].fillna(np.nan)
-#     merged_df['pos_y'] = merged_df['pos_y'].fillna(np.nan)
-#     merged_df['model'] = merged_df['model'].fillna('bu_dekr')
-#     # Drop the 'frame_num' column as it's no longer needed
-#     final_df = merged_df.drop(columns=['frame_num'])
-#     return final_df
-
-
-# def fill_empty_ofa_kpts(keypoint_df, keypoint_name):
-#     filled_df = fill_empty_bu_dekr_ofa_kpts(keypoint_df, 'your_keypoint_name')
-#     nose = fill_empty_dlc_kpts(dlc_nose, 'nose')
-#     butt = fill_empty_dlc_kpts(dlc_butt, 'butt')
-#     tl = fill_empty_dlc_kpts(dlc_tl, 'maze_corner_tl')
-#     tr = fill_empty_dlc_kpts(dlc_tr, 'maze_corner_tr')
-#     br = fill_empty_dlc_kpts(dlc_br, 'maze_corner_br')
-#     bl = fill_empty_dlc_kpts(dlc_bl, 'maze_corner_bl')
-#     full_dlc_df = pd.concat([nose,butt,tl,tr,br,bl])
-#     final_dlc = full_dlc_df.sort_values(by=['frame', 'keypoint'], ascending=[True, False])
-#     return final_dlc
-
-
 def get_gt_body_lengths(gt_data):
     """
     Calculate the Euclidean distance between 'nose' and 'butt' keypoints for each frame.
@@ -534,16 +484,6 @@ def compute_pck_for_kpt_distance(pred_error_distance, num_keypoints, pixel_dista
         pck_values.append(pck)
     return pck_values
 
-
-
-def update_frame_names(model_data):
-    # Extract the unique frames from the DataFrame in order
-    unique_frames = model_data['frame'].unique()
-    # Create a dictionary to map old frame names to new frame names in the desired format
-    frame_mapping = {old_frame: f'frame{str(i).zfill(3)}' for i, old_frame in enumerate(unique_frames)}
-    # Replace the frame column with the new names
-    model_data['frame'] = model_data['frame'].map(frame_mapping)
-    return model_data
 
 
 def calculate_rmse(gt_data, model_data):
@@ -1226,70 +1166,165 @@ def calculate_metrics_for_model(gt_data, model_data, model_name, body_lengths, p
         return [], [], {'Model': model_name, 'Average RMSE': np.nan}
 
 
-def create_pck_plots(pck_df, pixel_df, rmse_df, output_dir, prefix, title_prefix):
-    """Create and save PCK and RMSE plots.
-    
+def create_comparison_plots(pck_df, pixel_df, rmse_df, model_configs, output_dir, filename_prefix, plot_title_prefix, speed_pck_threshold=0.5, pck_y_limits=(0, 1.0)):
+    """Creates and saves a standard set of comparison plots.
+
+    Generates plots for:
+    1. PCK vs. Body Length Threshold
+    2. PCK vs. Pixel Distance Threshold
+    3. Average RMSE per Model
+    4. Speed vs. Accuracy (if speed data is available in rmse_df and pck_df)
+
     Args:
-        pck_df (pd.DataFrame): DataFrame with PCK results
-        pixel_df (pd.DataFrame): DataFrame with pixel-based PCK results
-        rmse_df (pd.DataFrame): DataFrame with RMSE results
-        output_dir (str): Directory to save plots
-        prefix (str): Prefix for output filenames
-        title_prefix (str): Prefix for plot titles
-        
+        pck_df (pd.DataFrame): DataFrame with relative PCK results (body length %).
+            Requires columns: 'Threshold', 'PCK', 'Model'.
+        pixel_df (pd.DataFrame): DataFrame with absolute PCK results (pixel distance).
+            Requires columns: 'Threshold', 'PCK', 'Model'.
+        rmse_df (pd.DataFrame): DataFrame with RMSE results.
+            Requires columns: 'Model', 'Average RMSE'. Should also contain 'Speed' for speed plot.
+        model_configs (list[dict]): List of model configurations, used for ordering models.
+            Each dict should have at least a 'name' key.
+        output_dir (str): Directory to save plots.
+        filename_prefix (str): Prefix for output filenames (e.g., 'ofa').
+        plot_title_prefix (str): Prefix for plot titles (e.g., 'OFA').
+        speed_pck_threshold (float, optional): PCK threshold (% body length) to use for
+            the speed vs. accuracy plot. Defaults to 0.5.
+        pck_y_limits (tuple, optional): Y-axis limits for PCK plots. Defaults to (0, 1.0).
+
     Returns:
-        tuple: (pck_plot, pixel_plot, rmse_plot) - The plot objects that were created
+        dict: A dictionary containing the plotnine ggplot objects created,
+              keyed by plot type ('pck_rel', 'pck_abs', 'rmse', 'speed_acc').
+              Returns None for plots that couldn't be generated.
     """
     plots = {}
-    
-    # PCK vs. Body Length Threshold Plot
-    if not pck_df.empty:
-        plots['pck'] = (
-            p9.ggplot(pck_df, p9.aes(x='Threshold', y='PCK', color='Model')) +
-            p9.geom_line() +
-            p9.geom_point() +
-            p9.labs(x='Threshold (% Body Length)', y='PCK') +
-            p9.ggtitle(f'{title_prefix} PCK vs. Body Length Threshold') +
-            p9.scale_y_continuous(limits=(0, 1.0)) +
-            p9.scale_color_brewer(type='qual', palette='Set1') +
-            p9.theme_bw()
-        )
-        save_plot(plots['pck'], output_dir, f'{prefix}_pck_thresholds.png')
-    else:
-        print(f"Skipping {title_prefix} PCK plot: No data.")
+    model_order = [config['name'] for config in model_configs]
 
-    # PCK vs. Pixel Distance Plot
-    if not pixel_df.empty:
-        plots['pixel'] = (
-            p9.ggplot(pixel_df, p9.aes(x='Threshold', y='PCK', color='Model')) +
-            p9.geom_line() +
-            p9.geom_point() +
-            p9.labs(x='Threshold (pixels)', y='PCK') +
-            p9.ggtitle(f'{title_prefix} PCK vs. Pixel Distance') +
-            p9.scale_y_continuous(limits=(0, 1.0)) +
-            p9.scale_color_brewer(type='qual', palette='Set1') +
-            p9.theme_bw()
-        )
-        save_plot(plots['pixel'], output_dir, f'{prefix}_pixel_threshold.png')
-    else:
-        print(f"Skipping {title_prefix} Pixel plot: No data.")
+    # --- Helper to apply categorical order --- 
+    def enforce_order(df, col='Model'):
+        if df is not None and not df.empty and col in df.columns:
+            if pd.api.types.is_categorical_dtype(df[col]):
+                current_categories = df[col].cat.categories
+                ordered_categories = [cat for cat in model_order if cat in current_categories]
+                df[col] = df[col].cat.set_categories(ordered_categories, ordered=True)
+            else:
+                df[col] = pd.Categorical(df[col], categories=model_order, ordered=True)
+            return df.sort_values(col)
+        return df
 
-    # RMSE Plot
-    if not rmse_df.empty:
+    # --- Enforce Order --- 
+    pck_df = enforce_order(pck_df)
+    pixel_df = enforce_order(pixel_df)
+    rmse_df = enforce_order(rmse_df)
+
+    # --- 1. PCK vs. Body Length Threshold Plot --- 
+    if pck_df is not None and not pck_df.empty:
         try:
-            plots['rmse'] = (
-                p9.ggplot(rmse_df, p9.aes(x='Model', y='Average RMSE', color='Model')) +
-                p9.geom_point(size=3) +
-                p9.labs(x='Model', y='Average RMSE (pixels)') +
-                p9.ggtitle(f'{title_prefix} Average RMSE per Model') +
+            plots['pck_rel'] = (
+                p9.ggplot(pck_df, p9.aes(x='Threshold', y='PCK', color='Model')) +
+                p9.geom_line() +
+                p9.geom_point() +
+                p9.labs(x='Threshold (% Body Length)', y='PCK') +
+                p9.ggtitle(f'{plot_title_prefix} PCK vs. Body Length Threshold') +
+                p9.scale_y_continuous(limits=pck_y_limits) +
                 p9.scale_color_brewer(type='qual', palette='Set1') +
-                p9.theme_bw() +
-                p9.theme(axis_text_x=p9.element_text(angle=45, ha='right'))
+                p9.theme_bw()
             )
-            save_plot(plots['rmse'], output_dir, f'{prefix}_rmse_keypoints.png')
+            save_plot(plots['pck_rel'], output_dir, f'{filename_prefix}_pck_thresholds.png')
         except Exception as e:
-            print(f"Error creating/saving {title_prefix} RMSE plot: {e}")
+            print(f"Error creating/saving {plot_title_prefix} Relative PCK plot: {e}")
+            plots['pck_rel'] = None
     else:
-        print(f"Skipping {title_prefix} RMSE plot: No data.")
+        print(f"Skipping {plot_title_prefix} Relative PCK plot: No data.")
+        plots['pck_rel'] = None
+
+    # --- 2. PCK vs. Pixel Distance Plot --- 
+    if pixel_df is not None and not pixel_df.empty:
+        try:
+            plots['pck_abs'] = (
+                p9.ggplot(pixel_df, p9.aes(x='Threshold', y='PCK', color='Model')) +
+                p9.geom_line() +
+                p9.geom_point() +
+                p9.labs(x='Threshold (pixels)', y='PCK') +
+                p9.ggtitle(f'{plot_title_prefix} PCK vs. Pixel Distance') +
+                p9.scale_y_continuous(limits=pck_y_limits) +
+                p9.scale_color_brewer(type='qual', palette='Set1') +
+                p9.theme_bw()
+            )
+            save_plot(plots['pck_abs'], output_dir, f'{filename_prefix}_pixel_threshold.png')
+        except Exception as e:
+            print(f"Error creating/saving {plot_title_prefix} Absolute PCK plot: {e}")
+            plots['pck_abs'] = None
+    else:
+        print(f"Skipping {plot_title_prefix} Absolute PCK plot: No data.")
+        plots['pck_abs'] = None
+
+    # --- 3. RMSE Plot --- 
+    if rmse_df is not None and not rmse_df.empty and 'Average RMSE' in rmse_df.columns:
+        # Ensure RMSE is numeric and drop NaNs for plotting
+        rmse_plot_df = rmse_df.copy()
+        rmse_plot_df['Average RMSE'] = pd.to_numeric(rmse_plot_df['Average RMSE'], errors='coerce')
+        rmse_plot_df = rmse_plot_df.dropna(subset=['Average RMSE'])
         
+        if not rmse_plot_df.empty:
+            try:
+                plots['rmse'] = (
+                    p9.ggplot(rmse_plot_df, p9.aes(x='Model', y='Average RMSE', color='Model')) +
+                    p9.geom_point(size=3) + # Using points instead of bars
+                    p9.labs(x='Model', y='Average RMSE (pixels)') +
+                    p9.ggtitle(f'{plot_title_prefix} Average RMSE per Model') +
+                    p9.scale_color_brewer(type='qual', palette='Set1') +
+                    p9.theme_bw() +
+                    p9.theme(axis_text_x=p9.element_text(angle=45, ha='right'))
+                )
+                save_plot(plots['rmse'], output_dir, f'{filename_prefix}_rmse_keypoints.png')
+            except Exception as e:
+                print(f"Error creating/saving {plot_title_prefix} RMSE plot: {e}")
+                plots['rmse'] = None
+        else:
+             print(f"Skipping {plot_title_prefix} RMSE plot: No valid RMSE data after coercing/dropping NaNs.")
+             plots['rmse'] = None
+    else:
+        print(f"Skipping {plot_title_prefix} RMSE plot: No data or 'Average RMSE' column missing.")
+        plots['rmse'] = None
+
+    # --- 4. Speed vs Accuracy Plot --- 
+    # Requires pck_df, rmse_df, and 'Speed' column in rmse_df
+    plots['speed_acc'] = None # Initialize
+    if pck_df is not None and not pck_df.empty and rmse_df is not None and not rmse_df.empty and 'Speed' in rmse_df.columns:
+        speed_plot_data = pck_df[pck_df['Threshold'] == speed_pck_threshold].copy()
+        speed_map = rmse_df.set_index('Model')['Speed'].to_dict()
+        speed_plot_data['Speed'] = speed_plot_data['Model'].map(speed_map)
+        speed_plot_data.dropna(subset=['Speed', 'PCK'], inplace=True)
+
+        # Ensure types are correct after potential manipulations
+        if not speed_plot_data.empty:
+            try:
+                 speed_plot_data['Speed'] = speed_plot_data['Speed'].astype(float)
+                 speed_plot_data['PCK'] = speed_plot_data['PCK'].astype(float)
+            except ValueError as e:
+                 print(f"Warning: Could not convert Speed or PCK to float for speed plot: {e}")
+                 speed_plot_data = pd.DataFrame() # Empty df to skip plotting
+
+        if not speed_plot_data.empty:
+            try:
+                plots['speed_acc'] = (
+                    p9.ggplot(speed_plot_data, p9.aes(x='Speed', y='PCK', color='Model')) +
+                    p9.geom_point(size=4) +
+                    p9.scale_y_continuous(limits=pck_y_limits) +
+                    p9.labs(x='Speed (fps)', y=f'PCK ({speed_pck_threshold * 100:.0f}% Body Length)') +
+                    p9.ggtitle(f'{plot_title_prefix} Speed vs. Accuracy') +
+                    p9.scale_color_brewer(type='qual', palette='Set1') +
+                    p9.theme_bw()
+                )
+                save_plot(plots['speed_acc'], output_dir, f'{filename_prefix}_speed_accuracy.png')
+            except Exception as e:
+                print(f"Error creating or saving {plot_title_prefix} Speed vs Accuracy plot: {e}")
+                plots['speed_acc'] = None
+        else:
+            print(f"Skipping {plot_title_prefix} Speed vs Accuracy plot: No models with valid speed and PCK data found at threshold {speed_pck_threshold}.")
+    elif 'Speed' not in rmse_df.columns:
+         print(f"Skipping {plot_title_prefix} Speed vs Accuracy plot: 'Speed' column not found in rmse_df.")
+    else:
+        print(f"Skipping {plot_title_prefix} Speed vs Accuracy plot: Missing PCK or RMSE data.")
+
     return plots

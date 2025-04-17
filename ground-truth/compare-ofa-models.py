@@ -45,6 +45,7 @@ from models_utils import (
     compute_pck_for_thresholds,
     compute_pck_for_kpt_distance,
     calculate_rmse,
+    create_comparison_plots
 )
 
 # --- Configuration ---
@@ -380,63 +381,22 @@ def run_ofa_analysis(data_dir, output_suffix):
     print("\nGenerating and saving plots...")
     
     # Create filenames with the specified suffix
-    pck_filename = f'ofa_pck_thresholds{output_suffix}.png'
-    pixel_filename = f'ofa_pixel_threshold{output_suffix}.png'
-    rmse_filename = f'ofa_rmse_keypoints{output_suffix}.png'
-    
+    filename_prefix = f'ofa{output_suffix}'
     # Create plot title with the directory information
     dir_name = os.path.basename(os.path.normpath(data_dir))
     plot_title_prefix = f'OFA ({dir_name})'
 
-    # PCK vs. Body Length Threshold Plot
-    if not pck_df.empty:
-        plot_pck = (
-            p9.ggplot(pck_df, p9.aes(x='Threshold', y='PCK', color='Model')) +
-            p9.geom_line() +
-            p9.geom_point() +
-            p9.labs(x='Threshold (% Body Length)', y='PCK') +
-            p9.ggtitle(f'{plot_title_prefix} PCK vs. Body Length Threshold') +
-            p9.scale_y_continuous(limits=(0, 1.0)) +
-            p9.scale_color_brewer(type='qual', palette='Set1') +
-            p9.theme_bw()
-        )
-        save_plot(plot_pck, OUTPUT_PLOT_DIR, pck_filename)
-    else:
-        print(f"Skipping {plot_title_prefix} PCK plot: No data.")
-
-    # PCK vs. Pixel Distance Plot
-    if not pixel_df.empty:
-        plot_pixel = (
-            p9.ggplot(pixel_df, p9.aes(x='Threshold', y='PCK', color='Model')) +
-            p9.geom_line() +
-            p9.geom_point() +
-            p9.labs(x='Threshold (pixels)', y='PCK') +
-            p9.ggtitle(f'{plot_title_prefix} PCK vs. Pixel Distance') +
-            p9.scale_y_continuous(limits=(0, 1.0)) +
-            p9.scale_color_brewer(type='qual', palette='Set1') +
-            p9.theme_bw()
-        )
-        save_plot(plot_pixel, OUTPUT_PLOT_DIR, pixel_filename)
-    else:
-        print(f"Skipping {plot_title_prefix} Pixel plot: No data.")
-
-    # RMSE Plot
-    if not rmse_df.empty:
-        try:
-            plot_rmse = (
-                p9.ggplot(rmse_df, p9.aes(x='Model', y='Average RMSE', color='Model')) +
-                p9.geom_point(size=3) +
-                p9.labs(x='Model', y='Average RMSE (pixels)') +
-                p9.ggtitle(f'{plot_title_prefix} Average RMSE per Model') +
-                p9.scale_color_brewer(type='qual', palette='Set1') +
-                p9.theme_bw() +
-                p9.theme(axis_text_x=p9.element_text(angle=45, ha='right'))
-            )
-            save_plot(plot_rmse, OUTPUT_PLOT_DIR, rmse_filename)
-        except Exception as e:
-            print(f"Error creating/saving {plot_title_prefix} RMSE plot: {e}")
-    else:
-        print(f"Skipping {plot_title_prefix} RMSE plot: No data.")
+    # Use the centralized plotting function
+    create_comparison_plots(
+        pck_df=pck_df,
+        pixel_df=pixel_df,
+        rmse_df=rmse_df, # Note: Speed data is missing here, so speed plot will be skipped
+        model_configs=MODEL_CONFIGS_OFA, # Pass the configs for ordering
+        output_dir=OUTPUT_PLOT_DIR,
+        filename_prefix=filename_prefix,
+        plot_title_prefix=plot_title_prefix,
+        pck_y_limits=(0, 1.0) # Default y-limits
+    )
 
     print(f"\nOFA comparison for {data_dir} finished.")
     return True

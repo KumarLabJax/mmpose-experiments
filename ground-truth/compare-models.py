@@ -15,11 +15,13 @@ from models_utils import (
     nose_butt_extract,
     maze_corners_extract,
     get_gt_body_lengths,
-    calculate_pixel_error,
     compute_pck_for_thresholds,
     compute_pck_for_kpt_distance,
     calculate_rmse,
-    calculate_all_metrics
+    calculate_all_metrics,
+    save_plot,
+    load_all_models,
+    create_comparison_plots
 )
 
 # --- Configuration ---
@@ -50,90 +52,7 @@ SPEED_PCK_THRESHOLD = 0.5 # PCK threshold used for speed vs accuracy plot
 
 # --- Helper Functions ---
 
-def save_plot(plot, output_dir, filename, **kwargs):
-    """Saves a plotnine plot object to a file, creating the directory if needed.
-
-    Args:
-        plot (p9.ggplot): The plotnine ggplot object to save.
-        output_dir (str): The directory path where the plot should be saved.
-        filename (str): The name for the output plot file (e.g., 'my_plot.png').
-        **kwargs: Additional keyword arguments passed to plot.save().
-    """
-    try:
-        if not os.path.exists(output_dir):
-            os.makedirs(output_dir)
-            print(f"Created output directory: {output_dir}")
-        filepath = os.path.join(output_dir, filename)
-        plot.save(filepath, **kwargs)
-        print(f"Plot saved to {filepath}")
-    except Exception as e:
-        print(f"Error saving plot {filename}: {e}")
-
-def create_pck_plot(df, x_col, y_col, color_col, x_label, y_label, title, palette='Set1'):
-    """Creates a standard PCK line and point plot using plotnine.
-
-    Args:
-        df (pd.DataFrame): DataFrame containing the data to plot.
-        x_col (str): Name of the column for the x-axis.
-        y_col (str): Name of the column for the y-axis.
-        color_col (str): Name of the column to use for coloring lines/points.
-        x_label (str): Label for the x-axis.
-        y_label (str): Label for the y-axis.
-        title (str): Title for the plot.
-        palette (str, optional): Color Brewer palette name. Defaults to 'Set1'.
-
-    Returns:
-        p9.ggplot | None: A plotnine ggplot object if successful, None otherwise.
-    """
-    if df.empty:
-        print(f"Cannot create plot '{title}': Input DataFrame is empty.")
-        return None
-    try:
-        plot = (
-            p9.ggplot(df, p9.aes(x=x_col, y=y_col, color=color_col)) +
-            p9.geom_line() +
-            p9.geom_point() +
-            p9.scale_y_continuous(limits=(0.5, 1.0)) +
-            p9.labs(x=x_label, y=y_label) +
-            p9.ggtitle(title) +
-            p9.scale_color_brewer(type='qual', palette=palette) +
-            p9.theme_bw()
-        )
-        return plot
-    except Exception as e:
-        print(f"Error creating plot '{title}': {e}")
-        return None
-
-def load_all_models(configs, base_dir):
-    """Loads data for all models specified in the configuration list.
-
-    Iterates through the model configurations, constructs file paths,
-    and calls the appropriate loading function specified in the config.
-    Handles FileNotFoundError and other exceptions during loading.
-
-    Args:
-        configs (list[dict]): A list of dictionaries, where each dictionary
-            defines a model and contains keys: 'name' (str), 'file' (str),
-            'loader' (callable).
-        base_dir (str): The base directory where model data files are located.
-
-    Returns:
-        dict[str, pd.DataFrame]: A dictionary mapping model names (str) to their
-            loaded pandas DataFrames. Models that failed to load are omitted.
-    """
-    all_models_data = {}
-    for config in configs:
-        model_name = config['name']
-        file_path = os.path.join(base_dir, config['file'])
-        loader_func = config['loader']
-        try:
-            all_models_data[model_name] = loader_func(file_path)
-            print(f"Loaded data for {model_name} from {file_path}")
-        except FileNotFoundError:
-            print(f"Error: File not found for model {model_name} at {file_path}. Skipping this model.")
-        except Exception as e:
-             print(f"Error loading data for model {model_name} from {file_path}: {e}. Skipping this model.")
-    return all_models_data
+# Removed local create_pck_plot function definition (was lines 53-80)
 
 # --- Main Script Logic ---
 def main():
@@ -202,76 +121,43 @@ def main():
     # --- Create and Save Plots ---
     print("\nGenerating and saving plots...")
 
-    # PCK vs. Body Length Threshold Plot
-    plot_pck = create_pck_plot(pck_df, 'Threshold', 'PCK', 'Model',
-                               'Threshold (% Body Length)', 'PCK',
-                               'PCK vs. Body Length Threshold (Nose-Butt)')
-    if plot_pck:
-        save_plot(plot_pck, OUTPUT_PLOT_DIR, 'pck_thresholds.png')
+    # --- Use Central Plotting Function --- 
+    create_comparison_plots(
+        pck_df=pck_df, # Relative PCK (nose-butt)
+        pixel_df=pixel_df, # Absolute PCK (nose-butt)
+        rmse_df=rmse_df, # RMSE (needs Speed column)
+        model_configs=MODEL_CONFIGS, # For ordering and speed map
+        output_dir=OUTPUT_PLOT_DIR,
+        filename_prefix="maze", # Updated prefix
+        plot_title_prefix="Model Comparison (Maze)", # Updated title prefix
+        speed_pck_threshold=SPEED_PCK_THRESHOLD,
+        pck_y_limits=(0.5, 1.0) # Adjust y-limit as needed, original was (0.5, 1.0)
+    )
 
-    # PCK vs. Pixel Distance Threshold Plot (Nose-Butt)
-    plot_pixel = create_pck_plot(pixel_df, 'Threshold', 'PCK', 'Model',
-                                 'Threshold (Pixels)', 'PCK',
-                                 'PCK vs. Pixel Distance Threshold (Nose-Butt)')
-    if plot_pixel:
-        save_plot(plot_pixel, OUTPUT_PLOT_DIR, 'pixel_threshold.png')
-
-    # PCK vs. Pixel Distance Threshold Plot (Maze Corners)
-    plot_mc_pixel = create_pck_plot(pixel_mc_df, 'Threshold', 'PCK', 'Model',
-                                    'Threshold (Pixels)', 'PCK',
-                                    'PCK vs. Pixel Distance Threshold (Maze Corners)')
-    if plot_mc_pixel:
-        save_plot(plot_mc_pixel, OUTPUT_PLOT_DIR, 'pixel_maze_corners.png')
-
-    # Speed vs Accuracy Plot
-    speed_plot_data = pck_df[pck_df['Threshold'] == SPEED_PCK_THRESHOLD].copy()
-    if not speed_plot_data.empty:
-        # Add speed data (already present in rmse_df, but let's re-add here for clarity)
-        speed_map = {config['name']: config['speed'] for config in MODEL_CONFIGS}
-        speed_plot_data['Speed'] = speed_plot_data['Model'].map(speed_map)
-        speed_plot_data.dropna(subset=['Speed', 'PCK'], inplace=True)
-
-        # Explicitly convert to float after dropna to avoid type issues
-        if not speed_plot_data.empty:
-            speed_plot_data['Speed'] = speed_plot_data['Speed'].astype(float)
-            speed_plot_data['PCK'] = speed_plot_data['PCK'].astype(float)
-
-        if not speed_plot_data.empty:
-            try:
-                plot_speed_accuracy = (
-                    p9.ggplot(speed_plot_data, p9.aes(x='Speed', y='PCK', color='Model')) +
-                    p9.geom_point(size=4) +
-                    p9.scale_y_continuous(limits=(0.5, 1.0)) +
-                    p9.labs(x='Speed (fps)', y=f'PCK ({SPEED_PCK_THRESHOLD})') +
-                    p9.ggtitle('Speed vs. Accuracy (Nose-Butt Keypoints)') +
-                    p9.scale_color_brewer(type='qual', palette='Set1') +
-                    p9.theme_bw()
-                )
-                save_plot(plot_speed_accuracy, OUTPUT_PLOT_DIR, 'speed_accuracy.png')
-            except Exception as e:
-                print(f"Error creating or saving Speed vs Accuracy plot: {e}")
-        else:
-            print("Skipping Speed vs Accuracy plot: No models with valid speed and PCK data found at the specified threshold.")
-    else:
-        print(f"Skipping Speed vs Accuracy plot: No PCK data available for threshold {SPEED_PCK_THRESHOLD}.")
-
-    # RMSE Plot
-    if not rmse_df.empty:
-         try:
-            plot_rmse = (
-                p9.ggplot(rmse_df, p9.aes(x='Model', y='Average RMSE', color='Model')) +
-                p9.geom_point(size=3) +
-                p9.labs(x='Model', y='Average RMSE (pixels)') +
-                p9.ggtitle('Average RMSE per Model (All Keypoints)') +
-                p9.scale_color_brewer(type='qual', palette='Set1') +
-                p9.theme_bw() +
-                p9.theme(axis_text_x=p9.element_text(angle=45, ha='right'))
+    # --- Plot Maze Corner PCK Separately (as it's specific to this script) ---
+    if not pixel_mc_df.empty:
+        try:
+            # Ensure model order is applied to this df as well
+            pixel_mc_df['Model'] = pd.Categorical(pixel_mc_df['Model'], categories=model_order, ordered=True)
+            pixel_mc_df = pixel_mc_df.sort_values('Model')
+            
+            # Recreate the maze corner plot logic locally
+            plot_mc_pixel = (
+                 p9.ggplot(pixel_mc_df, p9.aes(x='Threshold', y='PCK', color='Model')) +
+                 p9.geom_line() +
+                 p9.geom_point() +
+                 p9.scale_y_continuous(limits=(0.5, 1.0)) + # Match other PCK plots
+                 p9.labs(x='Threshold (Pixels)', y='PCK') +
+                 p9.ggtitle('PCK vs. Pixel Distance Threshold (Maze Corners)') +
+                 p9.scale_color_brewer(type='qual', palette='Set1') +
+                 p9.theme_bw()
             )
-            save_plot(plot_rmse, OUTPUT_PLOT_DIR, 'rmse_keypoints.png')
-         except Exception as e:
-            print(f"Error creating or saving RMSE plot: {e}")
+            # Keep the specific filename for this plot
+            save_plot(plot_mc_pixel, OUTPUT_PLOT_DIR, 'maze_comparison_pixel_maze_corners.png')
+        except Exception as e:
+            print(f"Error creating or saving Maze Corner PCK plot: {e}")
     else:
-         print("Skipping RMSE plot due to lack of data.")
+         print("Skipping Maze Corner PCK plot due to lack of data.")
 
     print("\nScript finished.")
 

@@ -40,7 +40,7 @@ from models_utils import (
     
     # Metric calculation functions
     calculate_metrics_for_model,
-    create_pck_plots
+    create_comparison_plots
 )
 
 # --- Configuration ---
@@ -307,58 +307,78 @@ def main():
             print(f"Created output directory: {OUTPUT_PLOT_DIR}")
         
         # Generate and save plots for maze-topview dataset
-        if not maze_topview_pck_df.empty:
+        if maze_topview_exists and not maze_topview_pck_df.empty:
             print("\nGenerating and saving plots for maze-topview dataset...")
             try:
-                create_pck_plots(
-                    maze_topview_pck_df, 
-                    maze_topview_pixel_df, 
-                    maze_topview_rmse_df, 
-                    OUTPUT_PLOT_DIR, 
-                    'maze_topview_dataset', 
-                    'Maze-Topview Models on Maze Data'
+                # Combine speed info into rmse_df if available
+                speed_map_mt = {config['name']: config['speed'] for config in MAZE_TOPVIEW_CONFIGS if 'speed' in config}
+                if 'Model' in maze_topview_rmse_df.columns:
+                     maze_topview_rmse_df['Speed'] = maze_topview_rmse_df['Model'].map(speed_map_mt)
+                else:
+                     print("Warning: Cannot add Speed to maze_topview_rmse_df, 'Model' column missing.")
+                
+                create_comparison_plots(
+                    pck_df=maze_topview_pck_df, 
+                    pixel_df=maze_topview_pixel_df, 
+                    rmse_df=maze_topview_rmse_df, # Now includes Speed if possible
+                    model_configs=MAZE_TOPVIEW_CONFIGS,
+                    output_dir=OUTPUT_PLOT_DIR, 
+                    filename_prefix='maze_topview_on_maze', # More descriptive prefix
+                    plot_title_prefix='Maze-Topview Models on Maze Data',
+                    # Speed plot will be skipped if 'Speed' column is missing or has NaNs in rmse_df
                 )
                 
-                print(f"Maze-topview plots saved with prefix 'maze_topview_dataset' to {OUTPUT_PLOT_DIR}")
-                # Check if plot files were created
-                for filename in ['maze_topview_dataset_pck_thresholds.png', 'maze_topview_dataset_pixel_threshold.png', 'maze_topview_dataset_rmse_keypoints.png']:
-                    full_path = os.path.join(OUTPUT_PLOT_DIR, filename)
-                    if os.path.exists(full_path):
-                        print(f"  Plot file created: {filename}")
-                    else:
-                        print(f"  WARNING: Plot file not created: {filename}")
+                print(f"Maze-topview plots saved with prefix 'maze_topview_on_maze' to {OUTPUT_PLOT_DIR}")
+                # # Old check - remove if create_comparison_plots handles errors/skips well
+                # for filename in ['maze_topview_dataset_pck_thresholds.png', 'maze_topview_dataset_pixel_threshold.png', 'maze_topview_dataset_rmse_keypoints.png']:
+                #     full_path = os.path.join(OUTPUT_PLOT_DIR, filename)
+                #     if os.path.exists(full_path):
+                #         print(f"  Plot file created: {filename}")
+                #     else:
+                #         print(f"  WARNING: Plot file not created: {filename}")
             except Exception as e:
                 print(f"ERROR creating maze-topview plots: {str(e)}")
                 traceback.print_exc()
-        else:
-            print("No data available for maze-topview plots.")
+        elif maze_topview_exists:
+            print("No metrics data available for maze-topview plots.")
+        # else: # Already printed skipping message earlier
         
         # Generate and save plots for topview dataset
-        if not topview_pck_df.empty:
+        if topview_exists and not topview_pck_df.empty:
             print("\nGenerating and saving plots for topview dataset...")
             try:
-                create_pck_plots(
-                    topview_pck_df, 
-                    topview_pixel_df, 
-                    topview_rmse_df, 
-                    OUTPUT_PLOT_DIR, 
-                    'topview_maze_dataset', 
-                    'Topview Models on Maze Data'
+                # Combine speed info into rmse_df if available
+                speed_map_tv = {config['name']: config['speed'] for config in TOPVIEW_CONFIGS if 'speed' in config}
+                if 'Model' in topview_rmse_df.columns:
+                     topview_rmse_df['Speed'] = topview_rmse_df['Model'].map(speed_map_tv)
+                else:
+                    print("Warning: Cannot add Speed to topview_rmse_df, 'Model' column missing.")
+                    
+                create_comparison_plots(
+                    pck_df=topview_pck_df, 
+                    pixel_df=topview_pixel_df, 
+                    rmse_df=topview_rmse_df, # Now includes Speed if possible
+                    model_configs=TOPVIEW_CONFIGS,
+                    output_dir=OUTPUT_PLOT_DIR, 
+                    filename_prefix='topview_on_maze', # More descriptive prefix 
+                    plot_title_prefix='Topview Models on Maze Data'
+                    # Speed plot will be skipped if 'Speed' column is missing or has NaNs in rmse_df
                 )
                 
-                print(f"Topview plots saved with prefix 'topview_maze_dataset' to {OUTPUT_PLOT_DIR}")
-                # Check if plot files were created
-                for filename in ['topview_maze_dataset_pck_thresholds.png', 'topview_maze_dataset_pixel_threshold.png', 'topview_maze_dataset_rmse_keypoints.png']:
-                    full_path = os.path.join(OUTPUT_PLOT_DIR, filename)
-                    if os.path.exists(full_path):
-                        print(f"  Plot file created: {filename}")
-                    else:
-                        print(f"  WARNING: Plot file not created: {filename}")
+                print(f"Topview plots saved with prefix 'topview_on_maze' to {OUTPUT_PLOT_DIR}")
+                # # Old check - remove if create_comparison_plots handles errors/skips well
+                # for filename in ['topview_maze_dataset_pck_thresholds.png', 'topview_maze_dataset_pixel_threshold.png', 'topview_maze_dataset_rmse_keypoints.png']:
+                #     full_path = os.path.join(OUTPUT_PLOT_DIR, filename)
+                #     if os.path.exists(full_path):
+                #         print(f"  Plot file created: {filename}")
+                #     else:
+                #         print(f"  WARNING: Plot file not created: {filename}")
             except Exception as e:
                 print(f"ERROR creating topview plots: {str(e)}")
                 traceback.print_exc()
-        else:
-            print("No data available for topview plots.")
+        elif topview_exists:
+            print("No metrics data available for topview plots.")
+        # else: # Already printed skipping message earlier
         
         print("\nTopview-to-maze comparison completed for both datasets.")
         
