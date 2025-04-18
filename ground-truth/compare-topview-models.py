@@ -32,6 +32,7 @@ from models_utils import (
 # Data directory 
 DATA_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/gt-data-frames/topview/'
 OUTPUT_PLOT_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/plots/'
+OUTPUT_CSV_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/pck_csv/'
 GT_FILE = os.path.join(DATA_DIR, 'topview_gt_all_data.csv')
 
 # Configuration for each model we want to compare
@@ -158,6 +159,24 @@ def main():
         if pck_df.empty and pixel_df.empty and rmse_df.empty:
             print(f"Error: No metrics could be calculated. Exiting.")
             sys.exit(1)
+            
+        # --- Save Metrics DataFrames ---
+        print("\nSaving calculated topview metrics to CSV...")
+        try:
+            # Ensure CSV output directory exists
+            os.makedirs(OUTPUT_CSV_DIR, exist_ok=True)
+            
+            if not pck_df.empty:
+                pck_df.to_csv(os.path.join(OUTPUT_CSV_DIR, 'results_topview_pck_rel.csv'), index=False)
+                print(f"  Saved: results_topview_pck_rel.csv to {OUTPUT_CSV_DIR}")
+            if not pixel_df.empty:
+                pixel_df.to_csv(os.path.join(OUTPUT_CSV_DIR, 'results_topview_pck_abs.csv'), index=False)
+                print(f"  Saved: results_topview_pck_abs.csv to {OUTPUT_CSV_DIR}")
+            if not rmse_df.empty:
+                rmse_df.to_csv(os.path.join(OUTPUT_CSV_DIR, 'results_topview_rmse.csv'), index=False)
+                print(f"  Saved: results_topview_rmse.csv to {OUTPUT_CSV_DIR}")
+        except Exception as e:
+            print(f"Error saving topview metrics DataFrames: {e}")
             
         # Create and save plots using the central function
         print("\nGenerating and saving plots...")

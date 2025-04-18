@@ -57,6 +57,7 @@ TOPVIEW_OFA_DATA_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/gt-data-fra
 TRAINED_OFA_DATA_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/gt-data-frames/ofa/trained_ofa_and_ofa_gt/'
 # Output directory for plots
 OUTPUT_PLOT_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/plots/'
+OUTPUT_CSV_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/pck_csv/'
 
 # Keypoint mapping specific to OFA predictions
 KEYPOINT_RENAME_MAPPING_OFA = {
@@ -377,6 +378,27 @@ def run_ofa_analysis(data_dir, output_suffix):
     except Exception as e:
         print(f"Warning: Could not enforce plot order: {e}")
 
+    # --- Save Metrics DataFrames --- 
+    print("\nSaving calculated OFA metrics to CSV...")
+    ofa_pck_rel_filename = os.path.join(OUTPUT_CSV_DIR, f'results_ofa{output_suffix}_pck_rel.csv')
+    ofa_pck_abs_filename = os.path.join(OUTPUT_CSV_DIR, f'results_ofa{output_suffix}_pck_abs.csv')
+    ofa_rmse_filename = os.path.join(OUTPUT_CSV_DIR, f'results_ofa{output_suffix}_rmse.csv')
+    try:
+        # Ensure CSV output directory exists
+        os.makedirs(OUTPUT_CSV_DIR, exist_ok=True)
+        
+        if not pck_df.empty:
+            pck_df.to_csv(ofa_pck_rel_filename, index=False)
+            print(f"  Saved: {os.path.basename(ofa_pck_rel_filename)} to {OUTPUT_CSV_DIR}")
+        if not pixel_df.empty:
+            pixel_df.to_csv(ofa_pck_abs_filename, index=False)
+            print(f"  Saved: {os.path.basename(ofa_pck_abs_filename)} to {OUTPUT_CSV_DIR}")
+        if not rmse_df.empty:
+            rmse_df.to_csv(ofa_rmse_filename, index=False)
+            print(f"  Saved: {os.path.basename(ofa_rmse_filename)} to {OUTPUT_CSV_DIR}")
+    except Exception as e:
+        print(f"Error saving OFA metrics DataFrames: {e}")
+        
     # --- Create and Save Plots ---
     print("\nGenerating and saving plots...")
     
