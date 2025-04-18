@@ -3,7 +3,7 @@ import json
 
 # Set up paths
 json_file = '/projects/kumar-lab/choij/mmpose/TopviewMouse5K/openfield_images_test_split/results/results_ground_truth.json'
-model_name = 'maze_td_retinanet_deeppose'
+model_name = 'maze_bu_dekr'
 
 # Load the JSON data
 with open(json_file) as f:
@@ -36,5 +36,5 @@ for annotation in data['instance_info']:
 if full_df:
     full_df_concat = pd.concat(full_df).reset_index(drop=True)
     # Save to CSV
-    output_csv = f'/projects/kumar-lab/choij/maze-gt-evaluation/gt-data-frames/topview/{model_name}_all_data.csv'
+    output_csv = f'/projects/kumar-lab/choij/maze-gt-evaluation/gt-data-frames/maze-topview/{model_name}_all_data.csv'
     full_df_concat.to_csv(output_csv, index=False)

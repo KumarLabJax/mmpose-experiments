@@ -108,7 +108,7 @@ if [[ -n "${SLURM_JOB_ID}" ]]; then
 		MAZE_CORNERS_JSON="results_${DOWNSAMPLED_VIDEO_NO_FOLDER%.*}.json"
 		MOUSE_JSON="results_${VIDEO_FILE_NO_FOLDER%.*}.json"
 
-		# downsampling video for lixit analysis using ffmpeg
+		# downsampling video for corners analysis using ffmpeg
 		retry singularity exec --nv -B/flashscratch -B/projects ${MMPOSE_IMG} ffmpeg  -hide_banner -loglevel panic -i ${WORK_DIR}/${FULL_VIDEO_FILE} -vf "select=not(mod(n\,40))" -vsync drop -vframes 100 -c:v mpeg4 -q 0 -y ${WORK_DIR}/${DOWNSAMPLED_VIDEO}
 
 		echo "Maze corner inference"
