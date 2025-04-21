@@ -149,8 +149,8 @@ def main():
                  p9.geom_point(size=1) +
                  p9.facet_wrap('~ Model', ncol=4) + # Create panel per model
                  p9.scale_y_continuous(limits=(0, 1.0)) + 
-                 p9.labs(x='Threshold (% Body Length)', y='PCK', color='Training Regime') + # Changed legend title
-                 p9.ggtitle('OFA Relative PCK Comparison Across Training Regimes') +
+                 p9.labs(x='Threshold (% Body Length)', y='PCK', color='Training Dataset') + # Changed legend title
+                 p9.ggtitle('OFA Relative PCK Comparison Across Training Datasets') +
                  p9.scale_color_brewer(type='qual', palette='Set1') +
                  p9.theme_bw() +
                  p9.theme(figure_size=(10, 6), 
@@ -175,8 +175,8 @@ def main():
                  p9.geom_point(size=1) +
                  p9.facet_wrap('~ Model', ncol=4) + 
                  p9.scale_y_continuous(limits=(0, 1.0)) + 
-                 p9.labs(x='Threshold (Pixels)', y='PCK', color='Training Regime') +
-                 p9.ggtitle('OFA Absolute PCK Comparison Across Training Regimes') +
+                 p9.labs(x='Threshold (Pixels)', y='PCK', color='Training Dataset') +
+                 p9.ggtitle('OFA Absolute PCK Comparison Across Training Datasets') +
                  p9.scale_color_brewer(type='qual', palette='Set1') +
                  p9.theme_bw() +
                  p9.theme(figure_size=(10, 6),
