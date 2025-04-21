@@ -145,7 +145,7 @@ def main():
         try:
             plot_rel = (
                  p9.ggplot(all_models_pck_rel_agg, p9.aes(x='Threshold', y='PCK', color='Dataset')) +
-                 p9.geom_line() +
+                 p9.geom_line(size=1.2, alpha=0.7) +
                  p9.geom_point(size=1) +
                  p9.facet_wrap('~ Model', ncol=4) + # Create panel per model
                  p9.scale_y_continuous(limits=(0, 1.0)) + 
@@ -153,14 +153,14 @@ def main():
                  p9.ggtitle('OFA Relative PCK Comparison Across Training Regimes') +
                  p9.scale_color_brewer(type='qual', palette='Set1') +
                  p9.theme_bw() +
-                 p9.theme(figure_size=(15, 8), 
+                 p9.theme(figure_size=(10, 6), 
                           axis_text_x=p9.element_text(size=8), 
                           axis_text_y=p9.element_text(size=8),
                           legend_title=p9.element_text(size=10),
                           legend_text=p9.element_text(size=9))
             )
-            save_plot(plot_rel, OUTPUT_PLOT_DIR, 'ofa_training_comparison_pck_rel.png', dpi=300)
-            print(f"  Saved: ofa_training_comparison_pck_rel.png")
+            save_plot(plot_rel, OUTPUT_PLOT_DIR, 'ofa_training_comparison_pck_rel.svg', dpi=300)
+            print(f"  Saved: ofa_training_comparison_pck_rel.svg")
         except Exception as e:
             print(f"    Error creating OFA Relative PCK plot: {e}")
     else:
@@ -171,7 +171,7 @@ def main():
         try:
             plot_abs = (
                  p9.ggplot(all_models_pck_abs_agg, p9.aes(x='Threshold', y='PCK', color='Dataset')) +
-                 p9.geom_line() +
+                 p9.geom_line(size=1.2, alpha=0.7) +
                  p9.geom_point(size=1) +
                  p9.facet_wrap('~ Model', ncol=4) + 
                  p9.scale_y_continuous(limits=(0, 1.0)) + 
@@ -179,14 +179,14 @@ def main():
                  p9.ggtitle('OFA Absolute PCK Comparison Across Training Regimes') +
                  p9.scale_color_brewer(type='qual', palette='Set1') +
                  p9.theme_bw() +
-                 p9.theme(figure_size=(15, 8),
+                 p9.theme(figure_size=(10, 6),
                           axis_text_x=p9.element_text(size=8),
                           axis_text_y=p9.element_text(size=8),
                           legend_title=p9.element_text(size=10),
                           legend_text=p9.element_text(size=9))
             )
-            save_plot(plot_abs, OUTPUT_PLOT_DIR, 'ofa_training_comparison_pck_abs.png', dpi=300)
-            print(f"  Saved: ofa_training_comparison_pck_abs.png")
+            save_plot(plot_abs, OUTPUT_PLOT_DIR, 'ofa_training_comparison_pck_abs.svg', dpi=300)
+            print(f"  Saved: ofa_training_comparison_pck_abs.svg")
         except Exception as e:
             print(f"    Error creating OFA Absolute PCK plot: {e}")
     else:
@@ -213,8 +213,8 @@ def main():
                                 axis_text_y=p9.element_text(size=8),
                                 strip_text=p9.element_text(size=9)) 
                   )
-                  save_plot(plot_rmse, OUTPUT_PLOT_DIR, 'ofa_training_comparison_rmse.png', dpi=300)
-                  print(f"  Saved: ofa_training_comparison_rmse.png")
+                  save_plot(plot_rmse, OUTPUT_PLOT_DIR, 'ofa_training_comparison_rmse.svg', dpi=300)
+                  print(f"  Saved: ofa_training_comparison_rmse.svg")
              except Exception as e:
                   print(f"    Error creating OFA RMSE plot: {e}")
         else:
