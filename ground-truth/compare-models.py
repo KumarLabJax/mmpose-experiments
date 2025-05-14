@@ -28,6 +28,7 @@ from models_utils import (
 # Adjust these paths and parameters as needed
 BASE_DATA_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/gt-data-frames/'
 OUTPUT_PLOT_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/plots/'
+OUTPUT_CSV_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/pck_csv/' # Added CSV output path
 GT_FILE = os.path.join(BASE_DATA_DIR, 'gt_all_data.csv')
 
 # Define models, their data files, loading functions, and speeds (FPS)
@@ -118,6 +119,27 @@ def main():
     except Exception as e:
         print(f"Warning: An error occurred while enforcing plot order: {e}")
 
+    # --- Save Metrics DataFrames ---
+    print("\nSaving calculated metrics to CSV...")
+    try:
+        # Ensure CSV output directory exists
+        os.makedirs(OUTPUT_CSV_DIR, exist_ok=True)
+        
+        if not pck_df.empty:
+            pck_df.to_csv(os.path.join(OUTPUT_CSV_DIR, 'results_maze_pck_rel.csv'), index=False)
+            print(f"  Saved: {os.path.join(OUTPUT_CSV_DIR, 'results_maze_pck_rel.csv')}")
+        if not pixel_df.empty:
+            pixel_df.to_csv(os.path.join(OUTPUT_CSV_DIR, 'results_maze_pck_abs.csv'), index=False)
+            print(f"  Saved: {os.path.join(OUTPUT_CSV_DIR, 'results_maze_pck_abs.csv')}")
+        if not pixel_mc_df.empty:
+            pixel_mc_df.to_csv(os.path.join(OUTPUT_CSV_DIR, 'results_maze_pck_abs_mc.csv'), index=False)
+            print(f"  Saved: {os.path.join(OUTPUT_CSV_DIR, 'results_maze_pck_abs_mc.csv')}")
+        if not rmse_df.empty:
+            rmse_df.to_csv(os.path.join(OUTPUT_CSV_DIR, 'results_maze_rmse.csv'), index=False)
+            print(f"  Saved: {os.path.join(OUTPUT_CSV_DIR, 'results_maze_rmse.csv')}")
+    except Exception as e:
+        print(f"Error saving metrics DataFrames: {e}")
+        
     # --- Create and Save Plots ---
     print("\nGenerating and saving plots...")
 

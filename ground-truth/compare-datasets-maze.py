@@ -1,0 +1,237 @@
+"""
+This script compares the performance of different models across different datasets on the maze dataset gt.
+It generates plots for relative PCK, absolute PCK, and RMSE for each model and dataset combination.
+"""
+import pandas as pd
+import numpy as np
+import plotnine as p9
+import os
+import sys
+from models_utils import save_plot # Import save_plot utility
+
+# --- Configuration ---
+CSV_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/pck_csv/'
+OUTPUT_PLOT_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/plots/'
+
+# --- Define Models and Datasets to Compare ---
+
+# Models you want to include in the comparison plots
+# This script will now include ALL models specified here in each plot
+MODELS_TO_COMPARE = [
+    'bu_dekr',
+    'td_defdetr_hrnet',
+    'td_defdetr_deeppose',
+    'td_retinanet_hrnet',
+    'td_retinanet_deeppose',
+    'td_yolo_hrnet',
+    'td_yolo_deeppose',
+    'superanimals'
+    # Add/remove models present in the CSVs as needed
+]
+
+# Dataset identifiers corresponding to the prefixes used in the saved CSV filenames
+# and descriptive names for the plot legend
+DATASET_MAPPING = {
+    'maze': 'Maze Trained',                      # results_maze_*.csv
+    'topview_on_maze': 'Topview Trained',        # results_topview_on_maze_*.csv
+    'maze-topview_on_maze': 'Maze+Topview Trained', # results_maze-topview_on_maze_*.csv
+}
+
+# --- Main Comparison Logic ---
+
+def main():
+    print(f"Starting cross-dataset comparison for models: {MODELS_TO_COMPARE}")
+    print(f"Using datasets: {list(DATASET_MAPPING.keys())}")
+
+    # Ensure output plot directory exists
+    os.makedirs(OUTPUT_PLOT_DIR, exist_ok=True)
+
+    # --- Load ALL relevant data first --- 
+    all_pck_rel_dfs = []
+    all_pck_abs_dfs = []
+    all_rmse_dfs = []
+
+    for dataset_id, dataset_name in DATASET_MAPPING.items():
+        print(f"\n--- Loading data for dataset: {dataset_id} ({dataset_name}) ---")
+
+        # Construct file paths
+        pck_rel_file = os.path.join(CSV_DIR, f'results_{dataset_id}_pck_rel.csv')
+        pck_abs_file = os.path.join(CSV_DIR, f'results_{dataset_id}_pck_abs.csv')
+        rmse_file = os.path.join(CSV_DIR, f'results_{dataset_id}_rmse.csv')
+
+        # Load Relative PCK data
+        try:
+            df = pd.read_csv(pck_rel_file)
+            # Filter for models we want to compare
+            filtered_df = df[df['Model'].isin(MODELS_TO_COMPARE)].copy()
+            if not filtered_df.empty:
+                filtered_df['Dataset'] = dataset_name # Add dataset label
+                all_pck_rel_dfs.append(filtered_df)
+                print(f"    Loaded Relative PCK data ({len(filtered_df)} rows for {len(filtered_df['Model'].unique())} models)")
+            else:
+                 print(f"    Warning: No data found for specified models in {pck_rel_file}")
+        except FileNotFoundError:
+            print(f"    Warning: File not found - {pck_rel_file}")
+        except Exception as e:
+            print(f"    Error loading {pck_rel_file}: {e}")
+
+        # Load Absolute PCK data
+        try:
+            df = pd.read_csv(pck_abs_file)
+            filtered_df = df[df['Model'].isin(MODELS_TO_COMPARE)].copy()
+            if not filtered_df.empty:
+                filtered_df['Dataset'] = dataset_name
+                all_pck_abs_dfs.append(filtered_df)
+                print(f"    Loaded Absolute PCK data ({len(filtered_df)} rows for {len(filtered_df['Model'].unique())} models)")
+            else:
+                 print(f"    Warning: No data found for specified models in {pck_abs_file}")
+        except FileNotFoundError:
+            print(f"    Warning: File not found - {pck_abs_file}")
+        except Exception as e:
+             print(f"    Error loading {pck_abs_file}: {e}")
+
+        # Load RMSE data
+        try:
+            df = pd.read_csv(rmse_file)
+            filtered_df = df[df['Model'].isin(MODELS_TO_COMPARE)].copy()
+            if not filtered_df.empty:
+                filtered_df['Dataset'] = dataset_name
+                all_rmse_dfs.append(filtered_df)
+                print(f"    Loaded RMSE data ({len(filtered_df)} rows for {len(filtered_df['Model'].unique())} models)")
+            else:
+                 print(f"    Warning: No data found for specified models in {rmse_file}")
+        except FileNotFoundError:
+             print(f"    Warning: File not found - {rmse_file}")
+        except Exception as e:
+             print(f"    Error loading {rmse_file}: {e}")
+
+    # --- Aggregate data across all datasets and models ---
+    if not all_pck_rel_dfs:
+        print("\nError: No relative PCK data loaded for any specified model/dataset combination. Cannot generate plots.")
+        sys.exit(1)
+
+    all_models_pck_rel_agg = pd.concat(all_pck_rel_dfs, ignore_index=True)
+    all_models_pck_abs_agg = pd.concat(all_pck_abs_dfs, ignore_index=True) if all_pck_abs_dfs else pd.DataFrame()
+    all_models_rmse_agg = pd.concat(all_rmse_dfs, ignore_index=True) if all_rmse_dfs else pd.DataFrame()
+
+    # --- Prepare for Plotting --- 
+    print("\nPreparing data for plotting...")
+    # Order Models and Datasets
+    model_order = MODELS_TO_COMPARE
+    dataset_order = list(DATASET_MAPPING.values())
+
+    def enforce_order(df, col, order):
+         """
+         This function enforces the order of the models and datasets in the dataframe.
+         Args:
+             df (pd.DataFrame): The dataframe to enforce the order on.
+             col (str): The column to enforce the order on.
+             order (list): The order of the models and datasets.
+         Returns:
+             pd.DataFrame: The dataframe with the models and datasets in the specified order.
+         """
+         if not df.empty and col in df.columns:
+              # Filter out unexpected values before setting category
+              df = df[df[col].isin(order)]
+              if not df.empty:
+                  df[col] = pd.Categorical(df[col], categories=order, ordered=True)
+         return df
+
+    all_models_pck_rel_agg = enforce_order(all_models_pck_rel_agg, 'Model', model_order)
+    all_models_pck_rel_agg = enforce_order(all_models_pck_rel_agg, 'Dataset', dataset_order)
+
+    all_models_pck_abs_agg = enforce_order(all_models_pck_abs_agg, 'Model', model_order)
+    all_models_pck_abs_agg = enforce_order(all_models_pck_abs_agg, 'Dataset', dataset_order)
+
+    all_models_rmse_agg = enforce_order(all_models_rmse_agg, 'Model', model_order)
+    all_models_rmse_agg = enforce_order(all_models_rmse_agg, 'Dataset', dataset_order)
+
+    # --- Generate and Save Combined Plots --- 
+    print("\nGenerating combined plots...")
+
+    # Plot 1: Relative PCK (Faceted by Model)
+    if not all_models_pck_rel_agg.empty:
+        try:
+            plot_rel = (
+                 p9.ggplot(all_models_pck_rel_agg, p9.aes(x='Threshold', y='PCK', color='Dataset')) +
+                 p9.geom_line(size=1.2, alpha=0.7) +
+                 p9.geom_point(size=1) +
+                 p9.facet_wrap('~ Model', ncol=4) + # Create panel per model
+                 p9.scale_y_continuous(limits=(0, 1.0)) + 
+                 p9.labs(x='Threshold (% Body Length)', y='PCK', color='Training Dataset') +
+                 p9.ggtitle('Relative PCK Comparison Across Datasets') +
+                 p9.scale_color_brewer(type='qual', palette='Set1') +
+                 p9.theme_bw() +
+                 p9.theme(figure_size=(10, 6), # Reduced figure size
+                          axis_text_x=p9.element_text(size=8), 
+                          axis_text_y=p9.element_text(size=8),
+                          legend_title=p9.element_text(size=10),
+                          legend_text=p9.element_text(size=9))
+            )
+            save_plot(plot_rel, OUTPUT_PLOT_DIR, 'cross_dataset_all_models_pck_rel.svg', dpi=300)
+            print(f"  Saved: cross_dataset_all_models_pck_rel.svg")
+        except Exception as e:
+            print(f"    Error creating Relative PCK plot: {e}")
+    else:
+        print("    Skipping Relative PCK plot: No data.")
+
+    # Plot 2: Absolute PCK (Faceted by Model)
+    if not all_models_pck_abs_agg.empty:
+        try:
+            plot_abs = (
+                 p9.ggplot(all_models_pck_abs_agg, p9.aes(x='Threshold', y='PCK', color='Dataset')) +
+                 p9.geom_line(size=1.2, alpha=0.7) +
+                 p9.geom_point(size=1) +
+                 p9.facet_wrap('~ Model', ncol=4) + # Create panel per model
+                 p9.scale_y_continuous(limits=(0, 1.0)) + 
+                 p9.labs(x='Threshold (Pixels)', y='PCK', color='Training Dataset') +
+                 p9.ggtitle('Absolute PCK Comparison Across Datasets') +
+                 p9.scale_color_brewer(type='qual', palette='Set1') +
+                 p9.theme_bw() +
+                 p9.theme(figure_size=(10, 6), # Reduced figure size
+                          axis_text_x=p9.element_text(size=8),
+                          axis_text_y=p9.element_text(size=8),
+                          legend_title=p9.element_text(size=10),
+                          legend_text=p9.element_text(size=9))
+            )
+            save_plot(plot_abs, OUTPUT_PLOT_DIR, 'cross_dataset_all_models_pck_abs.svg', dpi=300)
+            print(f"  Saved: cross_dataset_all_models_pck_abs.svg")
+        except Exception as e:
+            print(f"    Error creating Absolute PCK plot: {e}")
+    else:
+        print("    Skipping Absolute PCK plot: No data.")
+
+    # Plot 3: RMSE (Faceted by Model)
+    if not all_models_rmse_agg.empty and 'Average RMSE' in all_models_rmse_agg.columns:
+        # Ensure RMSE is numeric
+        all_models_rmse_agg['Average RMSE'] = pd.to_numeric(all_models_rmse_agg['Average RMSE'], errors='coerce')
+        all_models_rmse_agg.dropna(subset=['Average RMSE'], inplace=True)
+
+        if not all_models_rmse_agg.empty:
+             try:
+                  plot_rmse = (
+                       p9.ggplot(all_models_rmse_agg, p9.aes(x='Dataset', y='Average RMSE', fill='Dataset')) +
+                       p9.geom_bar(stat='identity', show_legend=False) +
+                       p9.facet_wrap('~ Model', ncol=4) + # Create panel per model
+                       p9.labs(x='Training Dataset', y='Average RMSE (pixels)') +
+                       p9.ggtitle('Average RMSE Comparison Across Datasets') +
+                       p9.scale_fill_brewer(type='qual', palette='Set1') +
+                       p9.theme_bw() +
+                       p9.theme(figure_size=(15, 8),
+                                axis_text_x=p9.element_text(angle=45, hjust=1, size=8),
+                                axis_text_y=p9.element_text(size=8),
+                                strip_text=p9.element_text(size=9)) # Facet title size
+                  )
+                  save_plot(plot_rmse, OUTPUT_PLOT_DIR, 'cross_dataset_all_models_rmse.svg', dpi=300)
+                  print(f"  Saved: cross_dataset_all_models_rmse.svg")
+             except Exception as e:
+                  print(f"    Error creating RMSE plot: {e}")
+        else:
+             print("    Skipping RMSE plot: No numeric RMSE data.")
+    else:
+        print("    Skipping RMSE plot: No data or 'Average RMSE' column missing.")
+
+    print("\nCross-dataset comparison finished.")
+
+if __name__ == "__main__":
+    main() 

@@ -47,6 +47,7 @@ from models_utils import (
 # Data directory with maze GT
 DATA_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/gt-data-frames/'
 OUTPUT_PLOT_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/plots/'
+OUTPUT_CSV_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/pck_csv/'
 GT_FILE = os.path.join(DATA_DIR, 'gt_all_data.csv')
 
 # Dataset directories
@@ -284,8 +285,30 @@ def main():
             maze_topview_pck_df, maze_topview_pixel_df, maze_topview_rmse_df = process_dataset(
                 MAZE_TOPVIEW_CONFIGS, final_gt, "maze-topview"
             )
+            # Save results
+            print("\nSaving calculated maze-topview metrics to CSV...")
+            try:
+                # Ensure CSV output directory exists
+                os.makedirs(OUTPUT_CSV_DIR, exist_ok=True)
+                
+                if not maze_topview_pck_df.empty:
+                    maze_topview_pck_df.to_csv(os.path.join(OUTPUT_CSV_DIR, 'results_maze-topview_on_maze_pck_rel.csv'), index=False)
+                    print(f"  Saved: results_maze-topview_on_maze_pck_rel.csv to {OUTPUT_CSV_DIR}")
+                if not maze_topview_pixel_df.empty:
+                    maze_topview_pixel_df.to_csv(os.path.join(OUTPUT_CSV_DIR, 'results_maze-topview_on_maze_pck_abs.csv'), index=False)
+                    print(f"  Saved: results_maze-topview_on_maze_pck_abs.csv to {OUTPUT_CSV_DIR}")
+                if not maze_topview_rmse_df.empty:
+                     # Add speed column before saving if possible
+                     speed_map_mt = {config['name']: config['speed'] for config in MAZE_TOPVIEW_CONFIGS if 'speed' in config}
+                     if 'Model' in maze_topview_rmse_df.columns:
+                         maze_topview_rmse_df['Speed'] = maze_topview_rmse_df['Model'].map(speed_map_mt)
+                     maze_topview_rmse_df.to_csv(os.path.join(OUTPUT_CSV_DIR, 'results_maze-topview_on_maze_rmse.csv'), index=False)
+                     print(f"  Saved: results_maze-topview_on_maze_rmse.csv to {OUTPUT_CSV_DIR}")
+            except Exception as e:
+                print(f"Error saving maze-topview metrics DataFrames: {e}")
         else:
-            print("Skipping maze-topview dataset as no files were found")
+            print("Skipping maze-topview dataset processing as no files were found")
+            # Ensure dataframes exist even if empty to avoid errors later
             maze_topview_pck_df = pd.DataFrame()
             maze_topview_pixel_df = pd.DataFrame()
             maze_topview_rmse_df = pd.DataFrame()
@@ -295,8 +318,30 @@ def main():
             topview_pck_df, topview_pixel_df, topview_rmse_df = process_dataset(
                 TOPVIEW_CONFIGS, final_gt, "topview"
             )
+            # Save results
+            print("\nSaving calculated topview metrics to CSV...")
+            try:
+                # Ensure CSV output directory exists (might be redundant but safe)
+                os.makedirs(OUTPUT_CSV_DIR, exist_ok=True)
+                
+                if not topview_pck_df.empty:
+                    topview_pck_df.to_csv(os.path.join(OUTPUT_CSV_DIR, 'results_topview_on_maze_pck_rel.csv'), index=False)
+                    print(f"  Saved: results_topview_on_maze_pck_rel.csv to {OUTPUT_CSV_DIR}")
+                if not topview_pixel_df.empty:
+                    topview_pixel_df.to_csv(os.path.join(OUTPUT_CSV_DIR, 'results_topview_on_maze_pck_abs.csv'), index=False)
+                    print(f"  Saved: results_topview_on_maze_pck_abs.csv to {OUTPUT_CSV_DIR}")
+                if not topview_rmse_df.empty:
+                     # Add speed column before saving if possible
+                     speed_map_tv = {config['name']: config['speed'] for config in TOPVIEW_CONFIGS if 'speed' in config}
+                     if 'Model' in topview_rmse_df.columns:
+                         topview_rmse_df['Speed'] = topview_rmse_df['Model'].map(speed_map_tv)
+                     topview_rmse_df.to_csv(os.path.join(OUTPUT_CSV_DIR, 'results_topview_on_maze_rmse.csv'), index=False)
+                     print(f"  Saved: results_topview_on_maze_rmse.csv to {OUTPUT_CSV_DIR}")
+            except Exception as e:
+                print(f"Error saving topview metrics DataFrames: {e}")
         else:
-            print("Skipping topview dataset as no files were found")
+            print("Skipping topview dataset processing as no files were found")
+            # Ensure dataframes exist even if empty
             topview_pck_df = pd.DataFrame()
             topview_pixel_df = pd.DataFrame()
             topview_rmse_df = pd.DataFrame()
