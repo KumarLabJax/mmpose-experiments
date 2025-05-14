@@ -121,6 +121,15 @@ def main():
     dataset_order = list(DATASET_MAPPING.values())
 
     def enforce_order(df, col, order):
+         """
+         This function enforces the order of the models and datasets in the dataframe.
+         Args:
+             df (pd.DataFrame): The dataframe to enforce the order on.
+             col (str): The column to enforce the order on.
+             order (list): The order of the models and datasets.
+         Returns:
+             pd.DataFrame: The dataframe with the models and datasets in the specified order.
+         """
          if not df.empty and col in df.columns:
               # Filter out unexpected values before setting category
               df = df[df[col].isin(order)]
