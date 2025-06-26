@@ -170,7 +170,7 @@ def main():
                  p9.geom_point(size=2, alpha=0.6) +
                  p9.facet_wrap('~ Model', ncol=7, labeller=p9.labeller(Model=lambda x: MODEL_LABELS.get(x, x))) + # Create panel per model
                  p9.scale_y_continuous(limits=(0, 1.0)) + 
-                 p9.labs(x='Threshold (% Body Length)', y='PCK', color='Training Dataset') +
+                 p9.labs(x='Threshold (% Body Length)', y='PCK', color='') +
                  p9.ggtitle('Relative PCK Comparison Across Datasets') +
                  p9.scale_color_manual(values={
                      'Maze Trained': '#8b5a96',
@@ -191,11 +191,14 @@ def main():
                  }) +
                  p9.theme_bw() +
                  p9.theme(figure_size=(10, 3), # Reduced figure size
-                          axis_text_x=p9.element_text(size=9), 
-                          axis_text_y=p9.element_text(size=9),
-                          legend_title=p9.element_text(size=10),
-                          legend_text=p9.element_text(size=9),
-                          strip_text=p9.element_text(size=8, angle=0, hjust=0.5, color='white'),
+                          axis_text_x=p9.element_text(size=9, family='sans-serif'), 
+                          axis_text_y=p9.element_text(size=9, family='sans-serif'),
+                          axis_title_x=p9.element_text(size=10, family='sans-serif'),
+                          axis_title_y=p9.element_text(size=10, family='sans-serif'),
+                          plot_title=p9.element_text(size=11, family='sans-serif'),
+                          legend_title=p9.element_text(size=10, family='sans-serif'),
+                          legend_text=p9.element_text(size=9, family='sans-serif'),
+                          strip_text=p9.element_text(size=8, angle=0, hjust=0.5, color='white', family='sans-serif'),
                           strip_background=p9.element_rect(fill='grey'),
                           legend_position='bottom',
                           legend_direction='horizontal')
@@ -216,7 +219,7 @@ def main():
                  p9.geom_point(size=2, alpha=0.6) +
                  p9.facet_wrap('~ Model', ncol=7, labeller=p9.labeller(Model=lambda x: MODEL_LABELS.get(x, x))) + # Create panel per model
                  p9.scale_y_continuous(limits=(0, 1.0)) + 
-                 p9.labs(x='Threshold (Pixels)', y='PCK', color='Training Dataset') +
+                 p9.labs(x='Threshold (Pixels)', y='PCK', color='') +
                  p9.ggtitle('Absolute PCK Comparison Across Datasets') +
                  p9.scale_color_manual(values={
                      'Maze Trained': '#8b5a96',
@@ -237,11 +240,14 @@ def main():
                  }) +
                  p9.theme_bw() +
                  p9.theme(figure_size=(10, 3), # Reduced figure size
-                          axis_text_x=p9.element_text(size=9),
-                          axis_text_y=p9.element_text(size=9),
-                          legend_title=p9.element_text(size=10),
-                          legend_text=p9.element_text(size=9),
-                          strip_text=p9.element_text(size=8, angle=0, hjust=0.5, color='white'),
+                          axis_text_x=p9.element_text(size=9, family='sans-serif'),
+                          axis_text_y=p9.element_text(size=9, family='sans-serif'),
+                          axis_title_x=p9.element_text(size=10, family='sans-serif'),
+                          axis_title_y=p9.element_text(size=10, family='sans-serif'),
+                          plot_title=p9.element_text(size=11, family='sans-serif'),
+                          legend_title=p9.element_text(size=10, family='sans-serif'),
+                          legend_text=p9.element_text(size=9, family='sans-serif'),
+                          strip_text=p9.element_text(size=8, angle=0, hjust=0.5, color='white', family='sans-serif'),
                           strip_background=p9.element_rect(fill='grey'),
                           legend_position='bottom',
                           legend_direction='horizontal')
@@ -272,23 +278,16 @@ def main():
                            'Maze+Topview Trained': '#20b2aa',
                            'Topview Trained': '#8b0000'
                        }) +
-                       p9.scale_fill_manual(values={
-                           'Maze Trained': '#8b5a96',
-                           'Maze+Topview Trained': '#20b2aa',
-                           'Topview Trained': '#8b0000',
-                           'bu_dekr': '#e41a1c',
-                           'td_defdetr_hrnet': '#377eb8', 
-                           'td_defdetr_deeppose': '#4daf4a',
-                           'td_retinanet_hrnet': '#984ea3',
-                           'td_retinanet_deeppose': '#ff7f00',
-                           'td_yolo_hrnet': '#a65628',
-                           'td_yolo_deeppose': '#f781bf'
-                       }) +
                        p9.theme_bw() +
                        p9.theme(figure_size=(10, 3),
-                                axis_text_x=p9.element_text(angle=45, hjust=1, size=9),
-                                axis_text_y=p9.element_text(size=9),
-                                strip_text=p9.element_text(size=8, angle=0, hjust=0.5, color='white'),
+                                axis_text_x=p9.element_text(angle=45, hjust=1, size=9, family='sans-serif'),
+                                axis_text_y=p9.element_text(size=9, family='sans-serif'),
+                                axis_title_x=p9.element_text(size=10, family='sans-serif'),
+                                axis_title_y=p9.element_text(size=10, family='sans-serif'),
+                                plot_title=p9.element_text(size=11, family='sans-serif'),
+                                legend_title=p9.element_text(size=10, family='sans-serif'),
+                                legend_text=p9.element_text(size=9, family='sans-serif'),
+                                strip_text=p9.element_text(size=8, angle=0, hjust=0.5, color='white', family='sans-serif'),
                                 strip_background=p9.element_rect(fill='grey'),
                                 legend_position='bottom',
                                 legend_direction='horizontal') # Facet title size
