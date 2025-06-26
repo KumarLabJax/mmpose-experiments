@@ -171,7 +171,7 @@ def main():
                           axis_text_y=p9.element_text(size=9),
                           legend_title=p9.element_text(size=10),
                           legend_text=p9.element_text(size=9),
-                          strip_text=p9.element_text(size=9),
+                          strip_text=p9.element_text(size=8, angle=0, hjust=0.5),
                           legend_position='bottom',
                           legend_direction='horizontal')
             )
@@ -204,7 +204,7 @@ def main():
                           axis_text_y=p9.element_text(size=9),
                           legend_title=p9.element_text(size=10),
                           legend_text=p9.element_text(size=9),
-                          strip_text=p9.element_text(size=9),
+                          strip_text=p9.element_text(size=8, angle=0, hjust=0.5),
                           legend_position='bottom',
                           legend_direction='horizontal')
             )
@@ -238,7 +238,7 @@ def main():
                        p9.theme(figure_size=(10, 3),
                                 axis_text_x=p9.element_text(angle=45, hjust=1, size=9),
                                 axis_text_y=p9.element_text(size=9),
-                                strip_text=p9.element_text(size=9),
+                                strip_text=p9.element_text(size=8, angle=0, hjust=0.5),
                                 legend_position='bottom',
                                 legend_direction='horizontal') # Facet title size
                   )
