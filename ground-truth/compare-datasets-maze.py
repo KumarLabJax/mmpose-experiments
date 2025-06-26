@@ -154,8 +154,8 @@ def main():
         try:
             plot_rel = (
                  p9.ggplot(all_models_pck_rel_agg, p9.aes(x='Threshold', y='PCK', color='Dataset')) +
-                 p9.geom_line(size=1.2, alpha=0.7) +
-                 p9.geom_point(size=1) +
+                 p9.geom_line(size=1.5, alpha=0.8) +
+                 p9.geom_point(size=2) +
                  p9.facet_wrap('~ Model', ncol=7) + # Create panel per model
                  p9.scale_y_continuous(limits=(0, 1.0)) + 
                  p9.labs(x='Threshold (% Body Length)', y='PCK', color='Training Dataset') +
@@ -166,11 +166,14 @@ def main():
                      'Topview Trained': '#8b0000'
                  }) +
                  p9.theme_bw() +
-                 p9.theme(figure_size=(14, 4), # Reduced figure size
-                          axis_text_x=p9.element_text(size=8), 
-                          axis_text_y=p9.element_text(size=8),
+                 p9.theme(figure_size=(10, 3), # Reduced figure size
+                          axis_text_x=p9.element_text(size=9), 
+                          axis_text_y=p9.element_text(size=9),
                           legend_title=p9.element_text(size=10),
-                          legend_text=p9.element_text(size=9))
+                          legend_text=p9.element_text(size=9),
+                          strip_text=p9.element_text(size=9),
+                          legend_position='bottom',
+                          legend_direction='horizontal')
             )
             save_plot(plot_rel, OUTPUT_PLOT_DIR, 'cross_dataset_all_models_pck_rel.svg', dpi=300)
             print(f"  Saved: cross_dataset_all_models_pck_rel.svg")
@@ -184,8 +187,8 @@ def main():
         try:
             plot_abs = (
                  p9.ggplot(all_models_pck_abs_agg, p9.aes(x='Threshold', y='PCK', color='Dataset')) +
-                 p9.geom_line(size=1.2, alpha=0.7) +
-                 p9.geom_point(size=1) +
+                 p9.geom_line(size=1.5, alpha=0.8) +
+                 p9.geom_point(size=2) +
                  p9.facet_wrap('~ Model', ncol=7) + # Create panel per model
                  p9.scale_y_continuous(limits=(0, 1.0)) + 
                  p9.labs(x='Threshold (Pixels)', y='PCK', color='Training Dataset') +
@@ -196,11 +199,14 @@ def main():
                      'Topview Trained': '#8b0000'
                  }) +
                  p9.theme_bw() +
-                 p9.theme(figure_size=(14, 4), # Reduced figure size
-                          axis_text_x=p9.element_text(size=8),
-                          axis_text_y=p9.element_text(size=8),
+                 p9.theme(figure_size=(10, 3), # Reduced figure size
+                          axis_text_x=p9.element_text(size=9),
+                          axis_text_y=p9.element_text(size=9),
                           legend_title=p9.element_text(size=10),
-                          legend_text=p9.element_text(size=9))
+                          legend_text=p9.element_text(size=9),
+                          strip_text=p9.element_text(size=9),
+                          legend_position='bottom',
+                          legend_direction='horizontal')
             )
             save_plot(plot_abs, OUTPUT_PLOT_DIR, 'cross_dataset_all_models_pck_abs.svg', dpi=300)
             print(f"  Saved: cross_dataset_all_models_pck_abs.svg")
@@ -229,10 +235,12 @@ def main():
                            'Topview Trained': '#8b0000'
                        }) +
                        p9.theme_bw() +
-                       p9.theme(figure_size=(14, 4),
-                                axis_text_x=p9.element_text(angle=45, hjust=1, size=8),
-                                axis_text_y=p9.element_text(size=8),
-                                strip_text=p9.element_text(size=9)) # Facet title size
+                       p9.theme(figure_size=(10, 3),
+                                axis_text_x=p9.element_text(angle=45, hjust=1, size=9),
+                                axis_text_y=p9.element_text(size=9),
+                                strip_text=p9.element_text(size=9),
+                                legend_position='bottom',
+                                legend_direction='horizontal') # Facet title size
                   )
                   save_plot(plot_rmse, OUTPUT_PLOT_DIR, 'cross_dataset_all_models_rmse.svg', dpi=300)
                   print(f"  Saved: cross_dataset_all_models_rmse.svg")
