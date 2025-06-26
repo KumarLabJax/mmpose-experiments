@@ -156,7 +156,7 @@ def main():
                  p9.ggplot(all_models_pck_rel_agg, p9.aes(x='Threshold', y='PCK', color='Dataset')) +
                  p9.geom_line(size=1.2, alpha=0.7) +
                  p9.geom_point(size=1) +
-                 p9.facet_wrap('~ Model', ncol=4) + # Create panel per model
+                 p9.facet_wrap('~ Model', ncol=7) + # Create panel per model
                  p9.scale_y_continuous(limits=(0, 1.0)) + 
                  p9.labs(x='Threshold (% Body Length)', y='PCK', color='Training Dataset') + # Changed legend title
                  p9.ggtitle('OFA Relative PCK Comparison Across Training Datasets') +
@@ -166,7 +166,7 @@ def main():
                      'Topview': '#8b0000'
                  }) +
                  p9.theme_bw() +
-                 p9.theme(figure_size=(10, 6), 
+                 p9.theme(figure_size=(14, 4), 
                           axis_text_x=p9.element_text(size=8), 
                           axis_text_y=p9.element_text(size=8),
                           legend_title=p9.element_text(size=10),
@@ -186,7 +186,7 @@ def main():
                  p9.ggplot(all_models_pck_abs_agg, p9.aes(x='Threshold', y='PCK', color='Dataset')) +
                  p9.geom_line(size=1.2, alpha=0.7) +
                  p9.geom_point(size=1) +
-                 p9.facet_wrap('~ Model', ncol=4) + 
+                 p9.facet_wrap('~ Model', ncol=7) + 
                  p9.scale_y_continuous(limits=(0, 1.0)) + 
                  p9.labs(x='Threshold (Pixels)', y='PCK', color='Training Dataset') +
                  p9.ggtitle('OFA Absolute PCK Comparison Across Training Datasets') +
@@ -196,7 +196,7 @@ def main():
                      'Topview': '#8b0000'
                  }) +
                  p9.theme_bw() +
-                 p9.theme(figure_size=(10, 6),
+                 p9.theme(figure_size=(14, 4),
                           axis_text_x=p9.element_text(size=8),
                           axis_text_y=p9.element_text(size=8),
                           legend_title=p9.element_text(size=10),
@@ -220,7 +220,7 @@ def main():
                   plot_rmse = (
                        p9.ggplot(all_models_rmse_agg, p9.aes(x='Dataset', y='Average RMSE', fill='Dataset')) +
                        p9.geom_bar(stat='identity', show_legend=False) +
-                       p9.facet_wrap('~ Model', ncol=4) + 
+                       p9.facet_wrap('~ Model', ncol=7) + 
                        p9.labs(x='Training Regime', y='Average RMSE (pixels)') +
                        p9.ggtitle('OFA Average RMSE Comparison Across Training Regimes') +
                        p9.scale_fill_manual(values={
@@ -229,7 +229,7 @@ def main():
                            'Topview': '#8b0000'
                        }) +
                        p9.theme_bw() +
-                       p9.theme(figure_size=(15, 8),
+                       p9.theme(figure_size=(14, 4),
                                 axis_text_x=p9.element_text(angle=45, hjust=1, size=8),
                                 axis_text_y=p9.element_text(size=8),
                                 strip_text=p9.element_text(size=9)) 
