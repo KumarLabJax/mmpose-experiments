@@ -160,7 +160,11 @@ def main():
                  p9.scale_y_continuous(limits=(0, 1.0)) + 
                  p9.labs(x='Threshold (% Body Length)', y='PCK', color='Training Dataset') +
                  p9.ggtitle('Relative PCK Comparison Across Datasets') +
-                 p9.scale_color_brewer(type='qual', palette='Set1') +
+                 p9.scale_color_manual(values={
+                     'Maze Trained': '#8b5a96',
+                     'Maze+Topview Trained': '#20b2aa',
+                     'Topview Trained': '#8b0000'
+                 }) +
                  p9.theme_bw() +
                  p9.theme(figure_size=(10, 6), # Reduced figure size
                           axis_text_x=p9.element_text(size=8), 
@@ -186,7 +190,11 @@ def main():
                  p9.scale_y_continuous(limits=(0, 1.0)) + 
                  p9.labs(x='Threshold (Pixels)', y='PCK', color='Training Dataset') +
                  p9.ggtitle('Absolute PCK Comparison Across Datasets') +
-                 p9.scale_color_brewer(type='qual', palette='Set1') +
+                 p9.scale_color_manual(values={
+                     'Maze Trained': '#8b5a96',
+                     'Maze+Topview Trained': '#20b2aa',
+                     'Topview Trained': '#8b0000'
+                 }) +
                  p9.theme_bw() +
                  p9.theme(figure_size=(10, 6), # Reduced figure size
                           axis_text_x=p9.element_text(size=8),
@@ -215,7 +223,11 @@ def main():
                        p9.facet_wrap('~ Model', ncol=4) + # Create panel per model
                        p9.labs(x='Training Dataset', y='Average RMSE (pixels)') +
                        p9.ggtitle('Average RMSE Comparison Across Datasets') +
-                       p9.scale_fill_brewer(type='qual', palette='Set1') +
+                       p9.scale_fill_manual(values={
+                           'Maze Trained': '#8b5a96',
+                           'Maze+Topview Trained': '#20b2aa',
+                           'Topview Trained': '#8b0000'
+                       }) +
                        p9.theme_bw() +
                        p9.theme(figure_size=(15, 8),
                                 axis_text_x=p9.element_text(angle=45, hjust=1, size=8),
