@@ -197,6 +197,9 @@ def main():
                           legend_text=p9.element_text(size=9, family='sans-serif'),
                           strip_text=p9.element_text(size=8, angle=0, hjust=0.5, color='white', family='sans-serif'),
                           strip_background=p9.element_rect(fill='grey'),
+                          panel_border=p9.element_rect(color='black', size=1),
+                          panel_grid_major=p9.element_line(color='grey', alpha=0.3),
+                          panel_grid_minor=p9.element_blank(),
                           legend_position='bottom',
                           legend_direction='horizontal')
             )
@@ -234,6 +237,9 @@ def main():
                           legend_text=p9.element_text(size=9, family='sans-serif'),
                           strip_text=p9.element_text(size=8, angle=0, hjust=0.5, color='white', family='sans-serif'),
                           strip_background=p9.element_rect(fill='grey'),
+                          panel_border=p9.element_rect(color='black', size=1),
+                          panel_grid_major=p9.element_line(color='grey', alpha=0.3),
+                          panel_grid_minor=p9.element_blank(),
                           legend_position='bottom',
                           legend_direction='horizontal')
             )
@@ -274,6 +280,9 @@ def main():
                                 legend_text=p9.element_text(size=9, family='sans-serif'),
                                 strip_text=p9.element_text(size=8, angle=0, hjust=0.5, color='white', family='sans-serif'),
                                 strip_background=p9.element_rect(fill='grey'),
+                                panel_border=p9.element_rect(color='black', size=1),
+                                panel_grid_major=p9.element_line(color='grey', alpha=0.3),
+                                panel_grid_minor=p9.element_blank(),
                                 legend_position='bottom',
                                 legend_direction='horizontal') 
                   )
