@@ -171,7 +171,6 @@ def main():
                  p9.facet_wrap('~ Model', ncol=7, labeller=p9.labeller(Model=lambda x: MODEL_LABELS.get(x, x))) + # Create panel per model
                  p9.scale_y_continuous(limits=(0, 1.0)) + 
                  p9.labs(x='Threshold (% Body Length)', y='PCK', color='') +
-                 p9.ggtitle('Relative PCK Comparison Across Datasets') +
                  p9.scale_color_manual(values={
                      'Maze Trained': '#8b5a96',
                      'Maze+Topview Trained': '#20b2aa',
@@ -190,7 +189,7 @@ def main():
                      'td_yolo_deeppose': '#f781bf'
                  }) +
                  p9.theme_bw() +
-                 p9.theme(figure_size=(10, 3), # Reduced figure size
+                 p9.theme(figure_size=(10, 3), # Back to compact height
                           axis_text_x=p9.element_text(size=9, family='sans-serif'), 
                           axis_text_y=p9.element_text(size=9, family='sans-serif'),
                           axis_title_x=p9.element_text(size=10, family='sans-serif'),
@@ -198,7 +197,7 @@ def main():
                           plot_title=p9.element_text(size=11, family='sans-serif'),
                           legend_title=p9.element_text(size=10, family='sans-serif'),
                           legend_text=p9.element_text(size=9, family='sans-serif'),
-                          strip_text=p9.element_text(size=8, angle=0, hjust=0.5, color='white', family='sans-serif'),
+                          strip_text=p9.element_text(size=7, angle=0, hjust=0.5, color='white', family='sans-serif'),
                           strip_background=p9.element_rect(fill='grey'),
                           panel_border=p9.element_rect(color='black', size=1),
                           panel_grid_major=p9.element_line(color='grey', alpha=0.3),
@@ -223,7 +222,6 @@ def main():
                  p9.facet_wrap('~ Model', ncol=7, labeller=p9.labeller(Model=lambda x: MODEL_LABELS.get(x, x))) + # Create panel per model
                  p9.scale_y_continuous(limits=(0, 1.0)) + 
                  p9.labs(x='Threshold (Pixels)', y='PCK', color='') +
-                 p9.ggtitle('Absolute PCK Comparison Across Datasets') +
                  p9.scale_color_manual(values={
                      'Maze Trained': '#8b5a96',
                      'Maze+Topview Trained': '#20b2aa',
@@ -242,15 +240,15 @@ def main():
                      'td_yolo_deeppose': '#f781bf'
                  }) +
                  p9.theme_bw() +
-                 p9.theme(figure_size=(10, 3), # Reduced figure size
-                          axis_text_x=p9.element_text(size=9, family='sans-serif'),
+                 p9.theme(figure_size=(10, 3), # Back to compact height
+                          axis_text_x=p9.element_text(size=9, family='sans-serif'), 
                           axis_text_y=p9.element_text(size=9, family='sans-serif'),
                           axis_title_x=p9.element_text(size=10, family='sans-serif'),
                           axis_title_y=p9.element_text(size=10, family='sans-serif'),
                           plot_title=p9.element_text(size=11, family='sans-serif'),
                           legend_title=p9.element_text(size=10, family='sans-serif'),
                           legend_text=p9.element_text(size=9, family='sans-serif'),
-                          strip_text=p9.element_text(size=8, angle=0, hjust=0.5, color='white', family='sans-serif'),
+                          strip_text=p9.element_text(size=7, angle=0, hjust=0.5, color='white', family='sans-serif'),
                           strip_background=p9.element_rect(fill='grey'),
                           panel_border=p9.element_rect(color='black', size=1),
                           panel_grid_major=p9.element_line(color='grey', alpha=0.3),
@@ -278,7 +276,6 @@ def main():
                        p9.geom_bar(stat='identity', show_legend=False) +
                        p9.facet_wrap('~ Model', ncol=7, labeller=p9.labeller(Model=lambda x: MODEL_LABELS.get(x, x))) + # Create panel per model
                        p9.labs(x='Training Dataset', y='Average RMSE (pixels)') +
-                       p9.ggtitle('Average RMSE Comparison Across Datasets') +
                        p9.scale_fill_manual(values={
                            'Maze Trained': '#8b5a96',
                            'Maze+Topview Trained': '#20b2aa',
@@ -293,7 +290,7 @@ def main():
                                 plot_title=p9.element_text(size=11, family='sans-serif'),
                                 legend_title=p9.element_text(size=10, family='sans-serif'),
                                 legend_text=p9.element_text(size=9, family='sans-serif'),
-                                strip_text=p9.element_text(size=8, angle=0, hjust=0.5, color='white', family='sans-serif'),
+                                strip_text=p9.element_text(size=7, angle=0, hjust=0.5, color='white', family='sans-serif'),
                                 strip_background=p9.element_rect(fill='grey'),
                                 panel_border=p9.element_rect(color='black', size=1),
                                 panel_grid_major=p9.element_line(color='grey', alpha=0.3),

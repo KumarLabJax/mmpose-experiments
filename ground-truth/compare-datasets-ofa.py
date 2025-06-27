@@ -52,8 +52,8 @@ DATASET_MAPPING = {
 # --- Main Comparison Logic ---
 
 def main():
-    print(f"Starting OFA training regime comparison for models: {MODELS_TO_COMPARE}")
-    print(f"Using training regimes (dataset IDs): {list(DATASET_MAPPING.keys())}")
+    print(f"Starting OFA training dataset comparison for models: {MODELS_TO_COMPARE}")
+    print(f"Using training datasets (dataset IDs): {list(DATASET_MAPPING.keys())}")
     
     # Ensure output plot directory exists
     os.makedirs(OUTPUT_PLOT_DIR, exist_ok=True)
@@ -171,7 +171,6 @@ def main():
                  p9.facet_wrap('~ Model', ncol=7, scales='free_x', labeller=p9.labeller(Model=lambda x: MODEL_LABELS.get(x, x))) + # Create panel per model
                  p9.scale_y_continuous(limits=(0, 1.0)) + 
                  p9.labs(x='Threshold (% Body Length)', y='PCK', color='') + # Removed legend title
-                 p9.ggtitle('OFA Relative PCK Comparison Across Training Datasets') +
                  p9.scale_color_manual(values={
                      'OFA Trained': '#8b5a96',
                      'OFA + Topview Trained': '#20b2aa', 
@@ -195,7 +194,7 @@ def main():
                           plot_title=p9.element_text(size=11, family='sans-serif'),
                           legend_title=p9.element_text(size=10, family='sans-serif'),
                           legend_text=p9.element_text(size=9, family='sans-serif'),
-                          strip_text=p9.element_text(size=8, angle=0, hjust=0.5, color='white', family='sans-serif'),
+                          strip_text=p9.element_text(size=7, angle=0, hjust=0.5, color='white', family='sans-serif'),
                           strip_background=p9.element_rect(fill='grey'),
                           panel_border=p9.element_rect(color='black', size=1),
                           panel_grid_major=p9.element_line(color='grey', alpha=0.3),
@@ -220,7 +219,6 @@ def main():
                  p9.facet_wrap('~ Model', ncol=7, labeller=p9.labeller(Model=lambda x: MODEL_LABELS.get(x, x))) + 
                  p9.scale_y_continuous(limits=(0, 1.0)) + 
                  p9.labs(x='Threshold (Pixels)', y='PCK', color='') +
-                 p9.ggtitle('OFA Absolute PCK Comparison Across Training Datasets') +
                  p9.scale_color_manual(values={
                      'OFA Trained': '#8b5a96',
                      'OFA + Topview Trained': '#20b2aa', 
@@ -235,7 +233,7 @@ def main():
                           plot_title=p9.element_text(size=11, family='sans-serif'),
                           legend_title=p9.element_text(size=10, family='sans-serif'),
                           legend_text=p9.element_text(size=9, family='sans-serif'),
-                          strip_text=p9.element_text(size=8, angle=0, hjust=0.5, color='white', family='sans-serif'),
+                          strip_text=p9.element_text(size=7, angle=0, hjust=0.5, color='white', family='sans-serif'),
                           strip_background=p9.element_rect(fill='grey'),
                           panel_border=p9.element_rect(color='black', size=1),
                           panel_grid_major=p9.element_line(color='grey', alpha=0.3),
@@ -262,8 +260,7 @@ def main():
                        p9.ggplot(all_models_rmse_agg, p9.aes(x='Dataset', y='Average RMSE', fill='Dataset')) +
                        p9.geom_bar(stat='identity', show_legend=False) +
                        p9.facet_wrap('~ Model', ncol=7, labeller=p9.labeller(Model=lambda x: MODEL_LABELS.get(x, x))) + 
-                       p9.labs(x='Training Regime', y='Average RMSE (pixels)') +
-                       p9.ggtitle('OFA Average RMSE Comparison Across Training Regimes') +
+                       p9.labs(x='Training Dataset', y='Average RMSE (pixels)') +
                        p9.scale_fill_manual(values={
                            'OFA Trained': '#8b5a96',
                            'OFA + Topview Trained': '#20b2aa', 
@@ -278,7 +275,7 @@ def main():
                                 plot_title=p9.element_text(size=11, family='sans-serif'),
                                 legend_title=p9.element_text(size=10, family='sans-serif'),
                                 legend_text=p9.element_text(size=9, family='sans-serif'),
-                                strip_text=p9.element_text(size=8, angle=0, hjust=0.5, color='white', family='sans-serif'),
+                                strip_text=p9.element_text(size=7, angle=0, hjust=0.5, color='white', family='sans-serif'),
                                 strip_background=p9.element_rect(fill='grey'),
                                 panel_border=p9.element_rect(color='black', size=1),
                                 panel_grid_major=p9.element_line(color='grey', alpha=0.3),
@@ -295,7 +292,7 @@ def main():
     else:
         print("    Skipping OFA RMSE plot: No data or 'Average RMSE' column missing.")
 
-    print("\nOFA Training Regime comparison finished.")
+    print("\nOFA Training Dataset comparison finished.")
 
 if __name__ == "__main__":
     main() 
