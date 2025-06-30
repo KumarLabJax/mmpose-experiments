@@ -7,7 +7,7 @@ import numpy as np
 import plotnine as p9
 import os
 import sys
-from models_utils import save_plot # Import save_plot utility
+from models_utils import save_plot, read_in_data, read_in_dlc, nose_butt_extract, calculate_pixel_error, compute_pck_for_thresholds, get_gt_body_lengths # Import save_plot utility and additional functions
 
 # --- Configuration ---
 CSV_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/pck_csv/'
@@ -15,8 +15,8 @@ OUTPUT_PLOT_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/plots/'
 
 # --- Define Models and Datasets to Compare ---
 
-# Models you want to include in the comparison plots
-# This script will now include ALL models specified here in each plot
+# Models you want to include in the Maze comparison plots
+# Should match models present in the results_maze_* CSVs
 MODELS_TO_COMPARE = [
     'bu_dekr',
     'td_defdetr_hrnet',
@@ -25,8 +25,7 @@ MODELS_TO_COMPARE = [
     'td_retinanet_deeppose',
     'td_yolo_hrnet',
     'td_yolo_deeppose',
-    'superanimals'
-    # Add/remove models present in the CSVs as needed
+    # 'superanimals' # Not included for Maze
 ]
 
 # Model name mapping for facet labels (replace underscores with spaces)
@@ -39,17 +38,70 @@ MODEL_LABELS = {
     'td_yolo_hrnet': 'td yolo hrnet',
     'td_yolo_deeppose': 'td yolo deeppose',
     'superanimals': 'superanimals',
-    'sleap': 'sleap',
-    'dlc': 'dlc'
+    'dlc': 'dlc',
+    'sleap': 'sleap'
 }
 
-# Dataset identifiers corresponding to the prefixes used in the saved CSV filenames
+# Dataset identifiers corresponding to the suffixes used in the saved Maze CSV filenames
 # and descriptive names for the plot legend
 DATASET_MAPPING = {
     'maze': 'Maze Trained',                      # results_maze_*.csv
     'topview_on_maze': 'Topview Trained',        # results_topview_on_maze_*.csv
     'maze-topview_on_maze': 'Maze+Topview Trained', # results_maze-topview_on_maze_*.csv
 }
+
+# --- Color Schemes and Styling ---
+
+# Model colors for single panel plots (Set1 palette)
+MODEL_COLORS = {
+    'bu_dekr': '#e41a1c',
+    'td_defdetr_deeppose': '#4daf4a',
+    'td_defdetr_hrnet': '#377eb8',
+    'td_retinanet_deeppose': '#ff7f00',
+    'td_retinanet_hrnet': '#984ea3',
+    'td_yolo_deeppose': '#f781bf',
+    'td_yolo_hrnet': '#a65628',
+    'dlc': '#bfa900',
+    'sleap': '#000000'
+}
+
+# Dataset colors for faceted plots
+DATASET_COLORS = {
+    'Maze Trained': '#8b5a96',
+    'Maze+Topview Trained': '#20b2aa',
+    'Topview Trained': '#8b0000'
+}
+
+# Common theme settings
+COMMON_THEME = p9.theme_bw() + p9.theme(
+    axis_text_x=p9.element_text(size=9, family='sans-serif'),
+    axis_text_y=p9.element_text(size=9, family='sans-serif'),
+    axis_title_x=p9.element_text(size=10, family='sans-serif'),
+    axis_title_y=p9.element_text(size=10, family='sans-serif'),
+    plot_title=p9.element_text(size=11, family='sans-serif'),
+    legend_title=p9.element_text(size=10, family='sans-serif'),
+    legend_text=p9.element_text(size=9, family='sans-serif'),
+    strip_text=p9.element_text(size=7, angle=0, hjust=0.5, color='white', family='sans-serif'),
+    strip_background=p9.element_rect(fill='grey'),
+    panel_border=p9.element_rect(color='black', size=1),
+    panel_grid_major=p9.element_line(color='grey', alpha=0.3),
+    panel_grid_minor=p9.element_blank()
+)
+
+# Single panel theme (no legend, larger axis titles)
+SINGLE_PANEL_THEME = COMMON_THEME + p9.theme(
+    figure_size=(3, 3),
+    axis_title_x=p9.element_text(size=14, family='sans-serif'),
+    axis_title_y=p9.element_text(size=14, family='sans-serif'),
+    legend_position='none'
+)
+
+# Faceted plot theme
+FACETED_THEME = COMMON_THEME + p9.theme(
+    figure_size=(10, 3),
+    legend_position='bottom',
+    legend_direction='horizontal'
+)
 
 # --- Main Comparison Logic ---
 
@@ -175,40 +227,9 @@ def main():
                  p9.geom_point(size=2, alpha=0.6) +
                  p9.facet_wrap('~ Model', ncol=7, labeller=p9.labeller(Model=lambda x: MODEL_LABELS.get(x, x))) + # Create panel per model
                  p9.scale_y_continuous(limits=(0, 1.0)) + 
-                 p9.labs(x='Threshold (% Body Length)', y='PCK', color='') +
-                 p9.scale_color_manual(values={
-                     'Maze Trained': '#8b5a96',
-                     'Maze+Topview Trained': '#20b2aa',
-                     'Topview Trained': '#8b0000'
-                 }) +
-                 p9.scale_fill_manual(values={
-                     'Maze Trained': '#8b5a96',
-                     'Maze+Topview Trained': '#20b2aa',
-                     'Topview Trained': '#8b0000',
-                     'bu_dekr': '#e41a1c',
-                     'td_defdetr_hrnet': '#377eb8', 
-                     'td_defdetr_deeppose': '#4daf4a',
-                     'td_retinanet_hrnet': '#984ea3',
-                     'td_retinanet_deeppose': '#ff7f00',
-                     'td_yolo_hrnet': '#a65628',
-                     'td_yolo_deeppose': '#f781bf'
-                 }) +
-                 p9.theme_bw() +
-                 p9.theme(figure_size=(10, 3), # Back to compact height
-                          axis_text_x=p9.element_text(size=9, family='sans-serif'), 
-                          axis_text_y=p9.element_text(size=9, family='sans-serif'),
-                          axis_title_x=p9.element_text(size=10, family='sans-serif'),
-                          axis_title_y=p9.element_text(size=10, family='sans-serif'),
-                          plot_title=p9.element_text(size=11, family='sans-serif'),
-                          legend_title=p9.element_text(size=10, family='sans-serif'),
-                          legend_text=p9.element_text(size=9, family='sans-serif'),
-                          strip_text=p9.element_text(size=7, angle=0, hjust=0.5, color='white', family='sans-serif'),
-                          strip_background=p9.element_rect(fill='grey'),
-                          panel_border=p9.element_rect(color='black', size=1),
-                          panel_grid_major=p9.element_line(color='grey', alpha=0.3),
-                          panel_grid_minor=p9.element_blank(),
-                          legend_position='bottom',
-                          legend_direction='horizontal')
+                 p9.labs(x='Threshold (% Body Length)', y='PCK', color='') + # Removed legend title
+                 p9.scale_color_manual(values=DATASET_COLORS) +
+                 FACETED_THEME
             )
             save_plot(plot_rel, OUTPUT_PLOT_DIR, 'cross_dataset_all_models_pck_rel.svg', dpi=300)
             print(f"  Saved: cross_dataset_all_models_pck_rel.svg")
@@ -227,39 +248,8 @@ def main():
                  p9.facet_wrap('~ Model', ncol=7, labeller=p9.labeller(Model=lambda x: MODEL_LABELS.get(x, x))) + # Create panel per model
                  p9.scale_y_continuous(limits=(0, 1.0)) + 
                  p9.labs(x='Threshold (Pixels)', y='PCK', color='') +
-                 p9.scale_color_manual(values={
-                     'Maze Trained': '#8b5a96',
-                     'Maze+Topview Trained': '#20b2aa',
-                     'Topview Trained': '#8b0000'
-                 }) +
-                 p9.scale_fill_manual(values={
-                     'Maze Trained': '#8b5a96',
-                     'Maze+Topview Trained': '#20b2aa',
-                     'Topview Trained': '#8b0000',
-                     'bu_dekr': '#e41a1c',
-                     'td_defdetr_hrnet': '#377eb8', 
-                     'td_defdetr_deeppose': '#4daf4a',
-                     'td_retinanet_hrnet': '#984ea3',
-                     'td_retinanet_deeppose': '#ff7f00',
-                     'td_yolo_hrnet': '#a65628',
-                     'td_yolo_deeppose': '#f781bf'
-                 }) +
-                 p9.theme_bw() +
-                 p9.theme(figure_size=(10, 3), # Back to compact height
-                          axis_text_x=p9.element_text(size=9, family='sans-serif'), 
-                          axis_text_y=p9.element_text(size=9, family='sans-serif'),
-                          axis_title_x=p9.element_text(size=10, family='sans-serif'),
-                          axis_title_y=p9.element_text(size=10, family='sans-serif'),
-                          plot_title=p9.element_text(size=11, family='sans-serif'),
-                          legend_title=p9.element_text(size=10, family='sans-serif'),
-                          legend_text=p9.element_text(size=9, family='sans-serif'),
-                          strip_text=p9.element_text(size=7, angle=0, hjust=0.5, color='white', family='sans-serif'),
-                          strip_background=p9.element_rect(fill='grey'),
-                          panel_border=p9.element_rect(color='black', size=1),
-                          panel_grid_major=p9.element_line(color='grey', alpha=0.3),
-                          panel_grid_minor=p9.element_blank(),
-                          legend_position='bottom',
-                          legend_direction='horizontal')
+                 p9.scale_color_manual(values=DATASET_COLORS) +
+                 FACETED_THEME
             )
             save_plot(plot_abs, OUTPUT_PLOT_DIR, 'cross_dataset_all_models_pck_abs.svg', dpi=300)
             print(f"  Saved: cross_dataset_all_models_pck_abs.svg")
@@ -273,35 +263,18 @@ def main():
         # Ensure RMSE is numeric
         all_models_rmse_agg['Average RMSE'] = pd.to_numeric(all_models_rmse_agg['Average RMSE'], errors='coerce')
         all_models_rmse_agg.dropna(subset=['Average RMSE'], inplace=True)
-
+        
         if not all_models_rmse_agg.empty:
              try:
                   plot_rmse = (
                        p9.ggplot(all_models_rmse_agg, p9.aes(x='Dataset', y='Average RMSE', fill='Dataset')) +
                        p9.geom_bar(stat='identity', show_legend=False) +
-                       p9.facet_wrap('~ Model', ncol=7, labeller=p9.labeller(Model=lambda x: MODEL_LABELS.get(x, x))) + # Create panel per model
+                       p9.facet_wrap('~ Model', ncol=7, labeller=p9.labeller(Model=lambda x: MODEL_LABELS.get(x, x))) + 
                        p9.labs(x='Training Dataset', y='Average RMSE (pixels)') +
-                       p9.scale_fill_manual(values={
-                           'Maze Trained': '#8b5a96',
-                           'Maze+Topview Trained': '#20b2aa',
-                           'Topview Trained': '#8b0000'
-                       }) +
-                       p9.theme_bw() +
-                       p9.theme(figure_size=(10, 3),
-                                axis_text_x=p9.element_text(angle=45, hjust=1, size=9, family='sans-serif'),
-                                axis_text_y=p9.element_text(size=9, family='sans-serif'),
-                                axis_title_x=p9.element_text(size=10, family='sans-serif'),
-                                axis_title_y=p9.element_text(size=10, family='sans-serif'),
-                                plot_title=p9.element_text(size=11, family='sans-serif'),
-                                legend_title=p9.element_text(size=10, family='sans-serif'),
-                                legend_text=p9.element_text(size=9, family='sans-serif'),
-                                strip_text=p9.element_text(size=7, angle=0, hjust=0.5, color='white', family='sans-serif'),
-                                strip_background=p9.element_rect(fill='grey'),
-                                panel_border=p9.element_rect(color='black', size=1),
-                                panel_grid_major=p9.element_line(color='grey', alpha=0.3),
-                                panel_grid_minor=p9.element_blank(),
-                                legend_position='bottom',
-                                legend_direction='horizontal') # Facet title size
+                       p9.scale_fill_manual(values=DATASET_COLORS) +
+                       FACETED_THEME + p9.theme(
+                           axis_text_x=p9.element_text(angle=45, hjust=1, size=9, family='sans-serif')
+                       )
                   )
                   save_plot(plot_rmse, OUTPUT_PLOT_DIR, 'cross_dataset_all_models_rmse.svg', dpi=300)
                   print(f"  Saved: cross_dataset_all_models_rmse.svg")
@@ -344,54 +317,19 @@ def main():
                 maze_on_maze_data = maze_on_maze_data[maze_on_maze_data['Model'].isin(extended_models)].copy()
                 maze_on_maze_data = enforce_order(maze_on_maze_data, 'Model', extended_models)
                 
-                plot_maze_on_maze = (
+                # Create a simple comparison plot showing Maze Trained models performance
+                plot_maze_regions = (
                     p9.ggplot(maze_on_maze_data, p9.aes(x='Threshold', y='PCK', color='Model', fill='Model')) +
                     p9.geom_line(size=2, alpha=0.7) +
                     p9.geom_point(size=2, alpha=0.7, stroke=1.2) +
                     p9.scale_y_continuous(limits=(0.5, 1.0)) +
-                    p9.labs(x='Threshold (% Body Length)', y='PCK', color='') +
-                    p9.scale_fill_manual(values={
-                        'bu_dekr': '#e41a1c',
-                        'td_defdetr_deeppose': '#4daf4a',
-                        'td_defdetr_hrnet': '#377eb8',
-                        'td_retinanet_deeppose': '#ff7f00',
-                        'td_retinanet_hrnet': '#984ea3',
-                        'td_yolo_deeppose': '#f781bf',
-                        'td_yolo_hrnet': '#a65628',
-                        'dlc': '#ffff33',  # yellow fill
-                        'sleap': '#000000'
-                    }, labels=lambda x: [MODEL_LABELS.get(val, val) for val in x]) +
-                    p9.scale_color_manual(values={
-                        'bu_dekr': '#e41a1c',
-                        'td_defdetr_deeppose': '#4daf4a',
-                        'td_defdetr_hrnet': '#377eb8',
-                        'td_retinanet_deeppose': '#ff7f00',
-                        'td_retinanet_hrnet': '#984ea3',
-                        'td_yolo_deeppose': '#f781bf',
-                        'td_yolo_hrnet': '#a65628',
-                        'dlc': '#bfa900',  # dark yellow outline
-                        'sleap': '#000000'
-                    }) +
-                    p9.theme_bw() +
-                    p9.theme(
-                        figure_size=(3, 3),
-                        axis_text_x=p9.element_text(size=9, family='sans-serif'),
-                        axis_text_y=p9.element_text(size=9, family='sans-serif'),
-                        axis_title_x=p9.element_text(size=14, family='sans-serif'),
-                        axis_title_y=p9.element_text(size=14, family='sans-serif'),
-                        plot_title=p9.element_text(size=11, family='sans-serif'),
-                        legend_title=p9.element_text(size=10, family='sans-serif'),
-                        legend_text=p9.element_text(size=9, family='sans-serif'),
-                        strip_text=p9.element_text(size=7, angle=0, hjust=0.5, color='white', family='sans-serif'),
-                        strip_background=p9.element_rect(fill='grey'),
-                        panel_border=p9.element_rect(color='black', size=1),
-                        panel_grid_major=p9.element_line(color='grey', alpha=0.3),
-                        panel_grid_minor=p9.element_blank(),
-                        legend_position='none'
-                    )
+                    p9.labs(x='Threshold (% Body Length)', y='PCK', color='', title='Maze Trained Models Performance') +
+                    p9.scale_fill_manual(values=MODEL_COLORS, labels=lambda x: [MODEL_LABELS.get(val, val) for val in x]) +
+                    p9.scale_color_manual(values=MODEL_COLORS) +
+                    SINGLE_PANEL_THEME
                 )
-                save_plot(plot_maze_on_maze, OUTPUT_PLOT_DIR, 'maze_on_maze_gt_evaluation.svg', dpi=300)
-                save_plot(plot_maze_on_maze, OUTPUT_PLOT_DIR, 'maze_on_maze_gt_evaluation.pdf', dpi=300)
+                save_plot(plot_maze_regions, OUTPUT_PLOT_DIR, 'maze_on_maze_gt_evaluation.svg', dpi=300)
+                save_plot(plot_maze_regions, OUTPUT_PLOT_DIR, 'maze_on_maze_gt_evaluation.pdf', dpi=300)
                 print(f"  Saved: maze_on_maze_gt_evaluation.svg")
                 print(f"  Saved: maze_on_maze_gt_evaluation.pdf")
             else:
@@ -411,72 +349,23 @@ def main():
             all_abs_data = pd.concat(all_pck_abs_dfs, ignore_index=True)
             maze_on_maze_abs_data = all_abs_data[all_abs_data['Dataset'] == 'Maze Trained'].copy()
             
-            # Create extended model list for single panel plot (includes SLEAP and DLC)
-            extended_models = [
-                'bu_dekr',
-                'td_defdetr_deeppose',
-                'td_defdetr_hrnet',
-                'td_retinanet_deeppose',
-                'td_retinanet_hrnet',
-                'td_yolo_deeppose',
-                'td_yolo_hrnet',
-                'dlc',
-                'sleap'
-            ]
-            
             if not maze_on_maze_abs_data.empty:
                 # Filter for extended models and enforce order
                 maze_on_maze_abs_data = maze_on_maze_abs_data[maze_on_maze_abs_data['Model'].isin(extended_models)].copy()
                 maze_on_maze_abs_data = enforce_order(maze_on_maze_abs_data, 'Model', extended_models)
                 
-                plot_maze_on_maze_pixel = (
+                plot_maze_pixel = (
                     p9.ggplot(maze_on_maze_abs_data, p9.aes(x='Threshold', y='PCK', color='Model', fill='Model')) +
                     p9.geom_line(size=2, alpha=0.7) +
                     p9.geom_point(size=2, alpha=0.7, stroke=1.2) +
                     p9.scale_y_continuous(limits=(0.5, 1.0)) +
-                    p9.labs(x='Threshold (Pixels)', y='PCK', color='') +
-                    p9.scale_fill_manual(values={
-                        'bu_dekr': '#e41a1c',
-                        'td_defdetr_deeppose': '#4daf4a',
-                        'td_defdetr_hrnet': '#377eb8',
-                        'td_retinanet_deeppose': '#ff7f00',
-                        'td_retinanet_hrnet': '#984ea3',
-                        'td_yolo_deeppose': '#f781bf',
-                        'td_yolo_hrnet': '#a65628',
-                        'dlc': '#ffff33',  # yellow fill
-                        'sleap': '#000000'
-                    }, labels=lambda x: [MODEL_LABELS.get(val, val) for val in x]) +
-                    p9.scale_color_manual(values={
-                        'bu_dekr': '#e41a1c',
-                        'td_defdetr_deeppose': '#4daf4a',
-                        'td_defdetr_hrnet': '#377eb8',
-                        'td_retinanet_deeppose': '#ff7f00',
-                        'td_retinanet_hrnet': '#984ea3',
-                        'td_yolo_deeppose': '#f781bf',
-                        'td_yolo_hrnet': '#a65628',
-                        'dlc': '#bfa900',  # dark yellow outline
-                        'sleap': '#000000'
-                    }) +
-                    p9.theme_bw() +
-                    p9.theme(
-                        figure_size=(3, 3),
-                        axis_text_x=p9.element_text(size=9, family='sans-serif'),
-                        axis_text_y=p9.element_text(size=9, family='sans-serif'),
-                        axis_title_x=p9.element_text(size=14, family='sans-serif'),
-                        axis_title_y=p9.element_text(size=14, family='sans-serif'),
-                        plot_title=p9.element_text(size=11, family='sans-serif'),
-                        legend_title=p9.element_text(size=10, family='sans-serif'),
-                        legend_text=p9.element_text(size=9, family='sans-serif'),
-                        strip_text=p9.element_text(size=7, angle=0, hjust=0.5, color='white', family='sans-serif'),
-                        strip_background=p9.element_rect(fill='grey'),
-                        panel_border=p9.element_rect(color='black', size=1),
-                        panel_grid_major=p9.element_line(color='grey', alpha=0.3),
-                        panel_grid_minor=p9.element_blank(),
-                        legend_position='none'
-                    )
+                    p9.labs(x='Threshold (Pixels)', y='PCK', color='', title='Maze Trained Models Performance (Pixel Thresholds)') +
+                    p9.scale_fill_manual(values=MODEL_COLORS, labels=lambda x: [MODEL_LABELS.get(val, val) for val in x]) +
+                    p9.scale_color_manual(values=MODEL_COLORS) +
+                    SINGLE_PANEL_THEME
                 )
-                save_plot(plot_maze_on_maze_pixel, OUTPUT_PLOT_DIR, 'maze_on_maze_gt_evaluation_pixel.svg', dpi=300)
-                save_plot(plot_maze_on_maze_pixel, OUTPUT_PLOT_DIR, 'maze_on_maze_gt_evaluation_pixel.pdf', dpi=300)
+                save_plot(plot_maze_pixel, OUTPUT_PLOT_DIR, 'maze_on_maze_gt_evaluation_pixel.svg', dpi=300)
+                save_plot(plot_maze_pixel, OUTPUT_PLOT_DIR, 'maze_on_maze_gt_evaluation_pixel.pdf', dpi=300)
                 print(f"  Saved: maze_on_maze_gt_evaluation_pixel.svg")
                 print(f"  Saved: maze_on_maze_gt_evaluation_pixel.pdf")
             else:
