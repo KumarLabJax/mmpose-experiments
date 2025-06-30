@@ -38,7 +38,9 @@ MODEL_LABELS = {
     'td_retinanet_deeppose': 'td retinanet deeppose',
     'td_yolo_hrnet': 'td yolo hrnet',
     'td_yolo_deeppose': 'td yolo deeppose',
-    'superanimals': 'superanimals'
+    'superanimals': 'superanimals',
+    'sleap': 'sleap',
+    'dlc': 'dlc'
 }
 
 # Dataset identifiers corresponding to the prefixes used in the saved CSV filenames
@@ -63,6 +65,9 @@ def main():
     all_pck_abs_dfs = []
     all_rmse_dfs = []
 
+    # Create extended model list for data loading (includes SLEAP and DLC)
+    all_models_for_loading = MODELS_TO_COMPARE + ['sleap', 'dlc']
+
     for dataset_id, dataset_name in DATASET_MAPPING.items():
         print(f"\n--- Loading data for dataset: {dataset_id} ({dataset_name}) ---")
 
@@ -74,8 +79,8 @@ def main():
         # Load Relative PCK data
         try:
             df = pd.read_csv(pck_rel_file)
-            # Filter for models we want to compare
-            filtered_df = df[df['Model'].isin(MODELS_TO_COMPARE)].copy()
+            # Filter for models we want to compare (including SLEAP and DLC for single panel plot)
+            filtered_df = df[df['Model'].isin(all_models_for_loading)].copy()
             if not filtered_df.empty:
                 filtered_df['Dataset'] = dataset_name # Add dataset label
                 all_pck_rel_dfs.append(filtered_df)
@@ -90,7 +95,7 @@ def main():
         # Load Absolute PCK data
         try:
             df = pd.read_csv(pck_abs_file)
-            filtered_df = df[df['Model'].isin(MODELS_TO_COMPARE)].copy()
+            filtered_df = df[df['Model'].isin(all_models_for_loading)].copy()
             if not filtered_df.empty:
                 filtered_df['Dataset'] = dataset_name
                 all_pck_abs_dfs.append(filtered_df)
@@ -105,7 +110,7 @@ def main():
         # Load RMSE data
         try:
             df = pd.read_csv(rmse_file)
-            filtered_df = df[df['Model'].isin(MODELS_TO_COMPARE)].copy()
+            filtered_df = df[df['Model'].isin(all_models_for_loading)].copy()
             if not filtered_df.empty:
                 filtered_df['Dataset'] = dataset_name
                 all_rmse_dfs.append(filtered_df)
@@ -308,6 +313,176 @@ def main():
         print("    Skipping RMSE plot: No data or 'Average RMSE' column missing.")
 
     print("\nCross-dataset comparison finished.")
+
+    # --- Additional Plot: Maze on Maze GT Evaluation ---
+    print("\nGenerating Maze on Maze GT evaluation plot...")
+    
+    # Filter existing data for Maze on Maze evaluation
+    if not all_pck_rel_dfs:
+        print("    Skipping Maze on Maze plot: No data available.")
+    else:
+        try:
+            # Combine all data and filter for Maze on Maze
+            all_data = pd.concat(all_pck_rel_dfs, ignore_index=True)
+            maze_on_maze_data = all_data[all_data['Dataset'] == 'Maze Trained'].copy()
+            
+            # Create extended model list for single panel plot (includes SLEAP and DLC)
+            extended_models = [
+                'bu_dekr',
+                'td_defdetr_deeppose',
+                'td_defdetr_hrnet',
+                'td_retinanet_deeppose',
+                'td_retinanet_hrnet',
+                'td_yolo_deeppose',
+                'td_yolo_hrnet',
+                'dlc',
+                'sleap'
+            ]
+            
+            if not maze_on_maze_data.empty:
+                # Filter for extended models and enforce order
+                maze_on_maze_data = maze_on_maze_data[maze_on_maze_data['Model'].isin(extended_models)].copy()
+                maze_on_maze_data = enforce_order(maze_on_maze_data, 'Model', extended_models)
+                
+                plot_maze_on_maze = (
+                    p9.ggplot(maze_on_maze_data, p9.aes(x='Threshold', y='PCK', color='Model', fill='Model')) +
+                    p9.geom_line(size=2, alpha=0.7) +
+                    p9.geom_point(size=2, alpha=0.7, stroke=1.2) +
+                    p9.scale_y_continuous(limits=(0.5, 1.0)) +
+                    p9.labs(x='Threshold (% Body Length)', y='PCK', color='') +
+                    p9.scale_fill_manual(values={
+                        'bu_dekr': '#e41a1c',
+                        'td_defdetr_deeppose': '#4daf4a',
+                        'td_defdetr_hrnet': '#377eb8',
+                        'td_retinanet_deeppose': '#ff7f00',
+                        'td_retinanet_hrnet': '#984ea3',
+                        'td_yolo_deeppose': '#f781bf',
+                        'td_yolo_hrnet': '#a65628',
+                        'dlc': '#ffff33',  # yellow fill
+                        'sleap': '#000000'
+                    }, labels=lambda x: [MODEL_LABELS.get(val, val) for val in x]) +
+                    p9.scale_color_manual(values={
+                        'bu_dekr': '#e41a1c',
+                        'td_defdetr_deeppose': '#4daf4a',
+                        'td_defdetr_hrnet': '#377eb8',
+                        'td_retinanet_deeppose': '#ff7f00',
+                        'td_retinanet_hrnet': '#984ea3',
+                        'td_yolo_deeppose': '#f781bf',
+                        'td_yolo_hrnet': '#a65628',
+                        'dlc': '#bfa900',  # dark yellow outline
+                        'sleap': '#000000'
+                    }) +
+                    p9.theme_bw() +
+                    p9.theme(
+                        figure_size=(3, 3),
+                        axis_text_x=p9.element_text(size=9, family='sans-serif'),
+                        axis_text_y=p9.element_text(size=9, family='sans-serif'),
+                        axis_title_x=p9.element_text(size=14, family='sans-serif'),
+                        axis_title_y=p9.element_text(size=14, family='sans-serif'),
+                        plot_title=p9.element_text(size=11, family='sans-serif'),
+                        legend_title=p9.element_text(size=10, family='sans-serif'),
+                        legend_text=p9.element_text(size=9, family='sans-serif'),
+                        strip_text=p9.element_text(size=7, angle=0, hjust=0.5, color='white', family='sans-serif'),
+                        strip_background=p9.element_rect(fill='grey'),
+                        panel_border=p9.element_rect(color='black', size=1),
+                        panel_grid_major=p9.element_line(color='grey', alpha=0.3),
+                        panel_grid_minor=p9.element_blank(),
+                        legend_position='none'
+                    )
+                )
+                save_plot(plot_maze_on_maze, OUTPUT_PLOT_DIR, 'maze_on_maze_gt_evaluation.svg', dpi=300)
+                save_plot(plot_maze_on_maze, OUTPUT_PLOT_DIR, 'maze_on_maze_gt_evaluation.pdf', dpi=300)
+                print(f"  Saved: maze_on_maze_gt_evaluation.svg")
+                print(f"  Saved: maze_on_maze_gt_evaluation.pdf")
+            else:
+                print("    Skipping Maze on Maze plot: No Maze Trained data found.")
+        except Exception as e:
+            print(f"    Error creating Maze on Maze plot: {e}")
+
+    # --- Additional Plot: Maze on Maze GT Evaluation with Pixel Thresholds ---
+    print("\nGenerating Maze on Maze GT evaluation plot with pixel thresholds...")
+    
+    # Filter existing data for Maze on Maze evaluation with pixel thresholds
+    if not all_pck_abs_dfs:
+        print("    Skipping Maze on Maze pixel plot: No absolute PCK data available.")
+    else:
+        try:
+            # Combine all absolute PCK data and filter for Maze on Maze
+            all_abs_data = pd.concat(all_pck_abs_dfs, ignore_index=True)
+            maze_on_maze_abs_data = all_abs_data[all_abs_data['Dataset'] == 'Maze Trained'].copy()
+            
+            # Create extended model list for single panel plot (includes SLEAP and DLC)
+            extended_models = [
+                'bu_dekr',
+                'td_defdetr_deeppose',
+                'td_defdetr_hrnet',
+                'td_retinanet_deeppose',
+                'td_retinanet_hrnet',
+                'td_yolo_deeppose',
+                'td_yolo_hrnet',
+                'dlc',
+                'sleap'
+            ]
+            
+            if not maze_on_maze_abs_data.empty:
+                # Filter for extended models and enforce order
+                maze_on_maze_abs_data = maze_on_maze_abs_data[maze_on_maze_abs_data['Model'].isin(extended_models)].copy()
+                maze_on_maze_abs_data = enforce_order(maze_on_maze_abs_data, 'Model', extended_models)
+                
+                plot_maze_on_maze_pixel = (
+                    p9.ggplot(maze_on_maze_abs_data, p9.aes(x='Threshold', y='PCK', color='Model', fill='Model')) +
+                    p9.geom_line(size=2, alpha=0.7) +
+                    p9.geom_point(size=2, alpha=0.7, stroke=1.2) +
+                    p9.scale_y_continuous(limits=(0.5, 1.0)) +
+                    p9.labs(x='Threshold (Pixels)', y='PCK', color='') +
+                    p9.scale_fill_manual(values={
+                        'bu_dekr': '#e41a1c',
+                        'td_defdetr_deeppose': '#4daf4a',
+                        'td_defdetr_hrnet': '#377eb8',
+                        'td_retinanet_deeppose': '#ff7f00',
+                        'td_retinanet_hrnet': '#984ea3',
+                        'td_yolo_deeppose': '#f781bf',
+                        'td_yolo_hrnet': '#a65628',
+                        'dlc': '#ffff33',  # yellow fill
+                        'sleap': '#000000'
+                    }, labels=lambda x: [MODEL_LABELS.get(val, val) for val in x]) +
+                    p9.scale_color_manual(values={
+                        'bu_dekr': '#e41a1c',
+                        'td_defdetr_deeppose': '#4daf4a',
+                        'td_defdetr_hrnet': '#377eb8',
+                        'td_retinanet_deeppose': '#ff7f00',
+                        'td_retinanet_hrnet': '#984ea3',
+                        'td_yolo_deeppose': '#f781bf',
+                        'td_yolo_hrnet': '#a65628',
+                        'dlc': '#bfa900',  # dark yellow outline
+                        'sleap': '#000000'
+                    }) +
+                    p9.theme_bw() +
+                    p9.theme(
+                        figure_size=(3, 3),
+                        axis_text_x=p9.element_text(size=9, family='sans-serif'),
+                        axis_text_y=p9.element_text(size=9, family='sans-serif'),
+                        axis_title_x=p9.element_text(size=14, family='sans-serif'),
+                        axis_title_y=p9.element_text(size=14, family='sans-serif'),
+                        plot_title=p9.element_text(size=11, family='sans-serif'),
+                        legend_title=p9.element_text(size=10, family='sans-serif'),
+                        legend_text=p9.element_text(size=9, family='sans-serif'),
+                        strip_text=p9.element_text(size=7, angle=0, hjust=0.5, color='white', family='sans-serif'),
+                        strip_background=p9.element_rect(fill='grey'),
+                        panel_border=p9.element_rect(color='black', size=1),
+                        panel_grid_major=p9.element_line(color='grey', alpha=0.3),
+                        panel_grid_minor=p9.element_blank(),
+                        legend_position='none'
+                    )
+                )
+                save_plot(plot_maze_on_maze_pixel, OUTPUT_PLOT_DIR, 'maze_on_maze_gt_evaluation_pixel.svg', dpi=300)
+                save_plot(plot_maze_on_maze_pixel, OUTPUT_PLOT_DIR, 'maze_on_maze_gt_evaluation_pixel.pdf', dpi=300)
+                print(f"  Saved: maze_on_maze_gt_evaluation_pixel.svg")
+                print(f"  Saved: maze_on_maze_gt_evaluation_pixel.pdf")
+            else:
+                print("    Skipping Maze on Maze pixel plot: No Maze Trained absolute PCK data found.")
+        except Exception as e:
+            print(f"    Error creating Maze on Maze pixel plot: {e}")
 
 if __name__ == "__main__":
     main() 

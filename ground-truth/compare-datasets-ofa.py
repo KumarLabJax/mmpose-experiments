@@ -294,5 +294,149 @@ def main():
 
     print("\nOFA Training Dataset comparison finished.")
 
+    # --- Additional Plot: OFA on OFA GT Evaluation ---
+    print("\nGenerating OFA on OFA GT evaluation plot...")
+    
+    # Filter existing data for OFA on OFA evaluation
+    if not all_pck_rel_dfs:
+        print("    Skipping OFA on OFA plot: No data available.")
+    else:
+        try:
+            # Combine all data and filter for OFA on OFA
+            all_data = pd.concat(all_pck_rel_dfs, ignore_index=True)
+            ofa_on_ofa_data = all_data[all_data['Dataset'] == 'OFA Trained'].copy()
+            
+            if not ofa_on_ofa_data.empty:
+                # Remove superanimals from the single panel plot
+                ofa_on_ofa_data = ofa_on_ofa_data[ofa_on_ofa_data['Model'] != 'superanimals'].copy()
+                
+                # Define the order for OFA models (excluding DLC and SLEAP which aren't in OFA data)
+                ofa_model_order = [
+                    'bu_dekr',
+                    'td_defdetr_deeppose',
+                    'td_defdetr_hrnet',
+                    'td_retinanet_deeppose',
+                    'td_retinanet_hrnet',
+                    'td_yolo_deeppose',
+                    'td_yolo_hrnet'
+                ]
+                
+                # Enforce model order
+                ofa_on_ofa_data = enforce_order(ofa_on_ofa_data, 'Model', ofa_model_order)
+                
+                plot_ofa_on_ofa = (
+                    p9.ggplot(ofa_on_ofa_data, p9.aes(x='Threshold', y='PCK', color='Model')) +
+                    p9.geom_line(size=2, alpha=0.7) +
+                    p9.geom_point(size=2, alpha=0.7) +
+                    p9.scale_y_continuous(limits=(0.5, 1.0)) +
+                    p9.labs(x='Threshold (% Body Length)', y='PCK', color='') +
+                    p9.scale_color_manual(values={
+                        'bu_dekr': '#e41a1c',
+                        'td_defdetr_deeppose': '#4daf4a',
+                        'td_defdetr_hrnet': '#377eb8', 
+                        'td_retinanet_deeppose': '#ff7f00',
+                        'td_retinanet_hrnet': '#984ea3',
+                        'td_yolo_deeppose': '#f781bf',
+                        'td_yolo_hrnet': '#a65628'
+                    }, labels=lambda x: [MODEL_LABELS.get(val, val) for val in x]) +
+                    p9.theme_bw() +
+                    p9.theme(
+                        figure_size=(3, 3),
+                        axis_text_x=p9.element_text(size=9, family='sans-serif'),
+                        axis_text_y=p9.element_text(size=9, family='sans-serif'),
+                        axis_title_x=p9.element_text(size=14, family='sans-serif'),
+                        axis_title_y=p9.element_text(size=14, family='sans-serif'),
+                        plot_title=p9.element_text(size=11, family='sans-serif'),
+                        legend_title=p9.element_text(size=10, family='sans-serif'),
+                        legend_text=p9.element_text(size=9, family='sans-serif'),
+                        strip_text=p9.element_text(size=7, angle=0, hjust=0.5, color='white', family='sans-serif'),
+                        strip_background=p9.element_rect(fill='grey'),
+                        panel_border=p9.element_rect(color='black', size=1),
+                        panel_grid_major=p9.element_line(color='grey', alpha=0.3),
+                        panel_grid_minor=p9.element_blank(),
+                        legend_position='none'
+                    )
+                )
+                save_plot(plot_ofa_on_ofa, OUTPUT_PLOT_DIR, 'ofa_on_ofa_gt_evaluation.svg', dpi=300)
+                save_plot(plot_ofa_on_ofa, OUTPUT_PLOT_DIR, 'ofa_on_ofa_gt_evaluation.pdf', dpi=300)
+                print(f"  Saved: ofa_on_ofa_gt_evaluation.svg")
+                print(f"  Saved: ofa_on_ofa_gt_evaluation.pdf")
+            else:
+                print("    Skipping OFA on OFA plot: No OFA Trained data found.")
+        except Exception as e:
+            print(f"    Error creating OFA on OFA plot: {e}")
+
+    # --- Additional Plot: OFA on OFA GT Evaluation with Pixel Thresholds ---
+    print("\nGenerating OFA on OFA GT evaluation plot with pixel thresholds...")
+    
+    # Filter existing data for OFA on OFA evaluation with pixel thresholds
+    if not all_pck_abs_dfs:
+        print("    Skipping OFA on OFA pixel plot: No absolute PCK data available.")
+    else:
+        try:
+            # Combine all absolute PCK data and filter for OFA on OFA
+            all_abs_data = pd.concat(all_pck_abs_dfs, ignore_index=True)
+            ofa_on_ofa_abs_data = all_abs_data[all_abs_data['Dataset'] == 'OFA Trained'].copy()
+            
+            if not ofa_on_ofa_abs_data.empty:
+                # Remove superanimals from the single panel plot
+                ofa_on_ofa_abs_data = ofa_on_ofa_abs_data[ofa_on_ofa_abs_data['Model'] != 'superanimals'].copy()
+                
+                # Define the order for OFA models (excluding DLC and SLEAP which aren't in OFA data)
+                ofa_model_order = [
+                    'bu_dekr',
+                    'td_defdetr_deeppose',
+                    'td_defdetr_hrnet',
+                    'td_retinanet_deeppose',
+                    'td_retinanet_hrnet',
+                    'td_yolo_deeppose',
+                    'td_yolo_hrnet'
+                ]
+                
+                # Enforce model order
+                ofa_on_ofa_abs_data = enforce_order(ofa_on_ofa_abs_data, 'Model', ofa_model_order)
+                
+                plot_ofa_on_ofa_pixel = (
+                    p9.ggplot(ofa_on_ofa_abs_data, p9.aes(x='Threshold', y='PCK', color='Model')) +
+                    p9.geom_line(size=2, alpha=0.7) +
+                    p9.geom_point(size=2, alpha=0.7) +
+                    p9.scale_y_continuous(limits=(0.5, 1.0)) +
+                    p9.labs(x='Threshold (Pixels)', y='PCK', color='') +
+                    p9.scale_color_manual(values={
+                        'bu_dekr': '#e41a1c',
+                        'td_defdetr_deeppose': '#4daf4a',
+                        'td_defdetr_hrnet': '#377eb8', 
+                        'td_retinanet_deeppose': '#ff7f00',
+                        'td_retinanet_hrnet': '#984ea3',
+                        'td_yolo_deeppose': '#f781bf',
+                        'td_yolo_hrnet': '#a65628'
+                    }, labels=lambda x: [MODEL_LABELS.get(val, val) for val in x]) +
+                    p9.theme_bw() +
+                    p9.theme(
+                        figure_size=(3, 3),
+                        axis_text_x=p9.element_text(size=9, family='sans-serif'),
+                        axis_text_y=p9.element_text(size=9, family='sans-serif'),
+                        axis_title_x=p9.element_text(size=14, family='sans-serif'),
+                        axis_title_y=p9.element_text(size=14, family='sans-serif'),
+                        plot_title=p9.element_text(size=11, family='sans-serif'),
+                        legend_title=p9.element_text(size=10, family='sans-serif'),
+                        legend_text=p9.element_text(size=9, family='sans-serif'),
+                        strip_text=p9.element_text(size=7, angle=0, hjust=0.5, color='white', family='sans-serif'),
+                        strip_background=p9.element_rect(fill='grey'),
+                        panel_border=p9.element_rect(color='black', size=1),
+                        panel_grid_major=p9.element_line(color='grey', alpha=0.3),
+                        panel_grid_minor=p9.element_blank(),
+                        legend_position='none'
+                    )
+                )
+                save_plot(plot_ofa_on_ofa_pixel, OUTPUT_PLOT_DIR, 'ofa_on_ofa_gt_evaluation_pixel.svg', dpi=300)
+                save_plot(plot_ofa_on_ofa_pixel, OUTPUT_PLOT_DIR, 'ofa_on_ofa_gt_evaluation_pixel.pdf', dpi=300)
+                print(f"  Saved: ofa_on_ofa_gt_evaluation_pixel.svg")
+                print(f"  Saved: ofa_on_ofa_gt_evaluation_pixel.pdf")
+            else:
+                print("    Skipping OFA on OFA pixel plot: No OFA Trained absolute PCK data found.")
+        except Exception as e:
+            print(f"    Error creating OFA on OFA pixel plot: {e}")
+
 if __name__ == "__main__":
     main() 
