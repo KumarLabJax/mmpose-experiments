@@ -311,9 +311,9 @@ def main():
                 p9.ggplot(combined_maze_df, p9.aes(x='Threshold', y='PCK', color='Model')) +
                 p9.geom_line(size=2, alpha=0.7) +
                 p9.geom_point(size=2, alpha=0.7, stroke=1.2) +
-                p9.facet_wrap('~ Region', ncol=2, scales='free_y') +
+                p9.facet_wrap('~ Region', ncol=2, scales='fixed') +
                 p9.scale_y_continuous(limits=(0.4, 1.0), breaks=np.arange(0.4, 1.1, 0.1)) +
-                p9.labs(x='Threshold (% Body Length)', y='PCK', color='',) +
+                p9.labs(x='Threshold (% Body Length)', y='PCK', color='') +
                 p9.scale_color_manual(values={
                     'bu_dekr': '#e41a1c',
                     'td_defdetr_deeppose': '#4daf4a',
@@ -332,9 +332,9 @@ def main():
                     axis_text_y=p9.element_text(size=14, family='sans-serif'),
                     axis_title_x=p9.element_text(size=16, family='sans-serif'),
                     axis_title_y=p9.element_text(size=16, family='sans-serif'),
-                    plot_title=p9.element_text(size=11, family='sans-serif'),
-                    legend_title=p9.element_text(size=10, family='sans-serif'),
-                    legend_text=p9.element_text(size=9, family='sans-serif'),
+                    plot_title=p9.element_text(size=16, family='sans-serif'),
+                    legend_title=p9.element_text(size=12, family='sans-serif'),
+                    legend_text=p9.element_text(size=11, family='sans-serif'),
                     strip_text=p9.element_text(size=16, angle=0, hjust=0.5, color='white', family='sans-serif'),
                     strip_background=p9.element_rect(fill='grey', size=1),
                     panel_border=p9.element_rect(color='black', size=1),
@@ -354,7 +354,8 @@ def main():
                 p9.geom_line(size=2, alpha=0.7) +
                 p9.geom_point(size=2, alpha=0.7, stroke=1.2) +
                 p9.scale_y_continuous(limits=(0.4, 1.0), breaks=np.arange(0.4, 1.1, 0.1)) +
-                p9.labs(x='Threshold (% Body Length)', y='PCK', color='', linetype='Maze Region') +
+                p9.labs(x='Threshold (% Body Length)', y='PCK', color='', linetype='Maze Region', 
+                       title='Within vs Outside Maze Performance') +
                 p9.scale_color_manual(values={
                     'bu_dekr': '#e41a1c',
                     'td_defdetr_deeppose': '#4daf4a',
@@ -369,18 +370,18 @@ def main():
                 p9.scale_linetype_manual(values={'Within Maze': 'solid', 'Outside Maze': 'dashed'}) +
                 p9.theme_bw() +
                 p9.theme(
-                    figure_size=(6, 6),
-                    axis_text_x=p9.element_text(size=14, family='sans-serif'),
-                    axis_text_y=p9.element_text(size=14, family='sans-serif'),
-                    axis_title_x=p9.element_text(size=16, family='sans-serif'),
-                    axis_title_y=p9.element_text(size=16, family='sans-serif'),
+                    figure_size=(10, 6),
+                    axis_text_x=p9.element_text(size=9, family='sans-serif'),
+                    axis_text_y=p9.element_text(size=9, family='sans-serif'),
+                    axis_title_x=p9.element_text(size=10, family='sans-serif'),
+                    axis_title_y=p9.element_text(size=10, family='sans-serif'),
                     plot_title=p9.element_text(size=11, family='sans-serif'),
                     legend_title=p9.element_text(size=10, family='sans-serif'),
                     legend_text=p9.element_text(size=9, family='sans-serif'),
                     panel_border=p9.element_rect(color='black', size=1),
                     panel_grid_major=p9.element_line(color='grey', alpha=0.3),
                     panel_grid_minor=p9.element_blank(),
-                    legend_position='none'
+                    legend_position='bottom'
                 )
             )
             save_plot(plot_maze_regions_combined, OUTPUT_PLOT_DIR, 'maze_performance_by_region_combined.svg', dpi=300)
@@ -411,18 +412,13 @@ def main():
                 if not combined_speed_data.empty:
                     combined_speed_data['Model'] = pd.Categorical(combined_speed_data['Model'], categories=model_order, ordered=True)
                     
-                    plot_combined_speed = (
+                    # Speed vs Accuracy plot with within/outside maze separation
+                    plot_speed_accuracy_maze = (
                         p9.ggplot(combined_speed_data, p9.aes(x='Speed', y='PCK', color='Model', shape='Region')) +
-                        p9.geom_line(p9.aes(group='Model'), alpha=0.3, size=2) +  # Add connecting lines
-                        p9.geom_point(size=2, alpha=0.7, fill='white', stroke=1.5) +
+                        p9.geom_point(size=4, alpha=0.8, stroke=1.5) +
+                        p9.geom_line(p9.aes(group='Model'), size=1, alpha=0.6) +
                         p9.scale_y_continuous(limits=(0.5, 1.0), breaks=np.arange(0.5, 1.1, 0.1)) +
-                        p9.labs(
-                            x='Speed (fps)',
-                            y=f'PCK ({SPEED_PCK_THRESHOLD * 100:.0f}% Body Length)',
-                            color=None,  # Remove color legend
-                            shape='Maze Region',
-                            title='Speed vs Accuracy'
-                        ) +
+                        p9.labs(x='Speed (FPS)', y='PCK at 0.1 Threshold', color='', shape='Maze Region') +
                         p9.scale_color_manual(values={
                             'bu_dekr': '#e41a1c',
                             'td_defdetr_deeppose': '#4daf4a',
@@ -433,11 +429,11 @@ def main():
                             'td_yolo_hrnet': '#a65628',
                             'dlc': '#bfa900',
                             'sleap': '#000000'
-                        }, guide=False) +  # Hide color legend
-                        p9.scale_shape_manual(values={'Within Maze': '^', 'Outside Maze': 'o'}) +
+                        }) +
+                        p9.scale_shape_manual(values={'Within Maze': 'triangle', 'Outside Maze': 'circle'}) +
                         p9.theme_bw() +
                         p9.theme(
-                            figure_size=(3, 3),
+                            figure_size=(10, 6),
                             axis_text_x=p9.element_text(size=14, family='sans-serif'),
                             axis_text_y=p9.element_text(size=14, family='sans-serif'),
                             axis_title_x=p9.element_text(size=16, family='sans-serif'),
@@ -448,13 +444,13 @@ def main():
                             panel_border=p9.element_rect(color='black', size=1),
                             panel_grid_major=p9.element_line(color='grey', alpha=0.3),
                             panel_grid_minor=p9.element_blank(),
-                            legend_position='none'
+                            legend_position='bottom'
                         )
                     )
-                    save_plot(plot_combined_speed, OUTPUT_PLOT_DIR, 'maze_speed_accuracy_combined.svg', dpi=300)
-                    save_plot(plot_combined_speed, OUTPUT_PLOT_DIR, 'maze_speed_accuracy_combined.pdf', dpi=300)
-                    print(f"    Saved: maze_speed_accuracy_combined.svg")
-                    print(f"    Saved: maze_speed_accuracy_combined.pdf")
+                    save_plot(plot_speed_accuracy_maze, OUTPUT_PLOT_DIR, 'maze_speed_accuracy_maze.svg', dpi=300)
+                    save_plot(plot_speed_accuracy_maze, OUTPUT_PLOT_DIR, 'maze_speed_accuracy_maze.pdf', dpi=300)
+                    print(f"    Saved: maze_speed_accuracy_maze.svg")
+                    print(f"    Saved: maze_speed_accuracy_maze.pdf")
         else:
             print("    No data available for within/outside maze analysis.")
             
@@ -493,7 +489,7 @@ def main():
                  p9.ggplot(pixel_mc_df, p9.aes(x='Threshold', y='PCK', color='Model')) +
                  p9.geom_line() +
                  p9.geom_point() +
-                 p9.scale_y_continuous(limits=(0.5, 1.0)) + # Match other PCK plots
+                 p9.scale_y_continuous(limits=(0.5, 1.0), breaks=np.arange(0.5, 1.1, 0.1)) + # Match other PCK plots
                  p9.labs(x='Threshold (Pixels)', y='PCK') +
                  p9.ggtitle('PCK vs. Pixel Distance Threshold (Maze Corners)') +
                  p9.scale_color_brewer(type='qual', palette='Set1') +

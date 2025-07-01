@@ -328,7 +328,7 @@ def main():
                     p9.ggplot(ofa_on_ofa_data, p9.aes(x='Threshold', y='PCK', color='Model')) +
                     p9.geom_line(size=2, alpha=0.7) +
                     p9.geom_point(size=2, alpha=0.7) +
-                    p9.scale_y_continuous(limits=(0.5, 1.0)) +
+                    p9.scale_y_continuous(limits=(0.5, 1.0), breaks=np.arange(0.5, 1.1, 0.1)) +
                     p9.labs(x='Threshold (% Body Length)', y='PCK', color='') +
                     p9.scale_color_manual(values={
                         'bu_dekr': '#e41a1c',
@@ -400,7 +400,7 @@ def main():
                     p9.ggplot(ofa_on_ofa_abs_data, p9.aes(x='Threshold', y='PCK', color='Model')) +
                     p9.geom_line(size=2, alpha=0.7) +
                     p9.geom_point(size=2, alpha=0.7) +
-                    p9.scale_y_continuous(limits=(0.5, 1.0)) +
+                    p9.scale_y_continuous(limits=(0.5, 1.0), breaks=np.arange(0.5, 1.1, 0.1)) +
                     p9.labs(x='Threshold (Pixels)', y='PCK', color='') +
                     p9.scale_color_manual(values={
                         'bu_dekr': '#e41a1c',

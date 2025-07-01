@@ -324,7 +324,7 @@ def main():
                     p9.ggplot(maze_on_maze_data, p9.aes(x='Threshold', y='PCK', color='Model', fill='Model')) +
                     p9.geom_line(size=2, alpha=0.7) +
                     p9.geom_point(size=2, alpha=0.7, stroke=1.2) +
-                    p9.scale_y_continuous(limits=(0.5, 1.0)) +
+                    p9.scale_y_continuous(limits=(0.4, 1.0), breaks=np.arange(0.4, 1.1, 0.1)) +
                     p9.labs(x='Threshold (% Body Length)', y='PCK', color='', title='Model Accuracy') +
                     p9.scale_fill_manual(values=MODEL_COLORS, labels=lambda x: [MODEL_LABELS.get(val, val) for val in x]) +
                     p9.scale_color_manual(values=MODEL_COLORS) +
@@ -364,7 +364,7 @@ def main():
                     p9.ggplot(maze_on_maze_abs_data, p9.aes(x='Threshold', y='PCK', color='Model', fill='Model')) +
                     p9.geom_line(size=2, alpha=0.7) +
                     p9.geom_point(size=2, alpha=0.7, stroke=1.2) +
-                    p9.scale_y_continuous(limits=(0.5, 1.0)) +
+                    p9.scale_y_continuous(limits=(0.4, 1.0), breaks=np.arange(0.4, 1.1, 0.1)) +
                     p9.labs(x='Threshold (Pixels)', y='PCK', color='', title='Maze Trained Models Performance (Pixel Thresholds)') +
                     p9.scale_fill_manual(values=MODEL_COLORS, labels=lambda x: [MODEL_LABELS.get(val, val) for val in x]) +
                     p9.scale_color_manual(values=MODEL_COLORS) +
