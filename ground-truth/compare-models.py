@@ -313,8 +313,7 @@ def main():
                 p9.geom_point(size=2, alpha=0.7, stroke=1.2) +
                 p9.facet_wrap('~ Region', ncol=2, scales='free_y') +
                 p9.scale_y_continuous(limits=(0.4, 1.0), breaks=np.arange(0.4, 1.1, 0.1)) +
-                p9.labs(x='Threshold (% Body Length)', y='PCK', color='', 
-                       title='Within vs Outside Maze Performance') +
+                p9.labs(x='Threshold (% Body Length)', y='PCK', color='',) +
                 p9.scale_color_manual(values={
                     'bu_dekr': '#e41a1c',
                     'td_defdetr_deeppose': '#4daf4a',
@@ -341,8 +340,7 @@ def main():
                     panel_border=p9.element_rect(color='black', size=1),
                     panel_grid_major=p9.element_line(color='grey', alpha=0.3),
                     panel_grid_minor=p9.element_blank(),
-                    legend_position='bottom',
-                    legend_direction='horizontal'
+                    legend_position='none'
                 )
             )
             save_plot(plot_maze_regions_faceted, OUTPUT_PLOT_DIR, 'maze_performance_by_region_faceted.svg', dpi=300)
@@ -356,8 +354,7 @@ def main():
                 p9.geom_line(size=2, alpha=0.7) +
                 p9.geom_point(size=2, alpha=0.7, stroke=1.2) +
                 p9.scale_y_continuous(limits=(0.4, 1.0), breaks=np.arange(0.4, 1.1, 0.1)) +
-                p9.labs(x='Threshold (% Body Length)', y='PCK', color='', linetype='Maze Region', 
-                       title='Within vs Outside Maze Performance') +
+                p9.labs(x='Threshold (% Body Length)', y='PCK', color='', linetype='Maze Region') +
                 p9.scale_color_manual(values={
                     'bu_dekr': '#e41a1c',
                     'td_defdetr_deeppose': '#4daf4a',
@@ -372,7 +369,7 @@ def main():
                 p9.scale_linetype_manual(values={'Within Maze': 'solid', 'Outside Maze': 'dashed'}) +
                 p9.theme_bw() +
                 p9.theme(
-                    figure_size=(10, 6),
+                    figure_size=(6, 6),
                     axis_text_x=p9.element_text(size=14, family='sans-serif'),
                     axis_text_y=p9.element_text(size=14, family='sans-serif'),
                     axis_title_x=p9.element_text(size=16, family='sans-serif'),
@@ -383,13 +380,81 @@ def main():
                     panel_border=p9.element_rect(color='black', size=1),
                     panel_grid_major=p9.element_line(color='grey', alpha=0.3),
                     panel_grid_minor=p9.element_blank(),
-                    legend_position='bottom'
+                    legend_position='none'
                 )
             )
             save_plot(plot_maze_regions_combined, OUTPUT_PLOT_DIR, 'maze_performance_by_region_combined.svg', dpi=300)
             save_plot(plot_maze_regions_combined, OUTPUT_PLOT_DIR, 'maze_performance_by_region_combined.pdf', dpi=300)
             print(f"    Saved: maze_performance_by_region_combined.svg")
             print(f"    Saved: maze_performance_by_region_combined.pdf")
+            
+            # Create within/outside maze speed vs accuracy plots
+            print("    Creating within/outside maze speed vs accuracy plots...")
+            
+            # Get speed data from model configs
+            speed_map = {config['name']: config['speed'] for config in MODEL_CONFIGS}
+            
+            # Create combined speed plot with both regions
+            if not within_df.empty and not outside_df.empty:
+                # Combine speed data from both regions
+                within_speed_combined = within_df[within_df['Threshold'] == SPEED_PCK_THRESHOLD].copy()
+                within_speed_combined['Speed'] = within_speed_combined['Model'].map(speed_map)
+                within_speed_combined['Region'] = 'Within Maze'
+                
+                outside_speed_combined = outside_df[outside_df['Threshold'] == SPEED_PCK_THRESHOLD].copy()
+                outside_speed_combined['Speed'] = outside_speed_combined['Model'].map(speed_map)
+                outside_speed_combined['Region'] = 'Outside Maze'
+                
+                combined_speed_data = pd.concat([within_speed_combined, outside_speed_combined], ignore_index=True)
+                combined_speed_data.dropna(subset=['Speed', 'PCK'], inplace=True)
+                
+                if not combined_speed_data.empty:
+                    combined_speed_data['Model'] = pd.Categorical(combined_speed_data['Model'], categories=model_order, ordered=True)
+                    
+                    plot_combined_speed = (
+                        p9.ggplot(combined_speed_data, p9.aes(x='Speed', y='PCK', color='Model', shape='Region')) +
+                        p9.geom_line(p9.aes(group='Model'), alpha=0.3, size=2) +  # Add connecting lines
+                        p9.geom_point(size=2, alpha=0.7, fill='white', stroke=1.5) +
+                        p9.scale_y_continuous(limits=(0.5, 1.0), breaks=np.arange(0.5, 1.1, 0.1)) +
+                        p9.labs(
+                            x='Speed (fps)',
+                            y=f'PCK ({SPEED_PCK_THRESHOLD * 100:.0f}% Body Length)',
+                            color=None,  # Remove color legend
+                            shape='Maze Region',
+                            title='Speed vs Accuracy'
+                        ) +
+                        p9.scale_color_manual(values={
+                            'bu_dekr': '#e41a1c',
+                            'td_defdetr_deeppose': '#4daf4a',
+                            'td_defdetr_hrnet': '#377eb8',
+                            'td_retinanet_deeppose': '#ff7f00',
+                            'td_retinanet_hrnet': '#984ea3',
+                            'td_yolo_deeppose': '#f781bf',
+                            'td_yolo_hrnet': '#a65628',
+                            'dlc': '#bfa900',
+                            'sleap': '#000000'
+                        }, guide=False) +  # Hide color legend
+                        p9.scale_shape_manual(values={'Within Maze': '^', 'Outside Maze': 'o'}) +
+                        p9.theme_bw() +
+                        p9.theme(
+                            figure_size=(3, 3),
+                            axis_text_x=p9.element_text(size=14, family='sans-serif'),
+                            axis_text_y=p9.element_text(size=14, family='sans-serif'),
+                            axis_title_x=p9.element_text(size=16, family='sans-serif'),
+                            axis_title_y=p9.element_text(size=16, family='sans-serif'),
+                            plot_title=p9.element_text(size=16, family='sans-serif'),
+                            legend_title=p9.element_text(size=12, family='sans-serif'),
+                            legend_text=p9.element_text(size=11, family='sans-serif'),
+                            panel_border=p9.element_rect(color='black', size=1),
+                            panel_grid_major=p9.element_line(color='grey', alpha=0.3),
+                            panel_grid_minor=p9.element_blank(),
+                            legend_position='none'
+                        )
+                    )
+                    save_plot(plot_combined_speed, OUTPUT_PLOT_DIR, 'maze_speed_accuracy_combined.svg', dpi=300)
+                    save_plot(plot_combined_speed, OUTPUT_PLOT_DIR, 'maze_speed_accuracy_combined.pdf', dpi=300)
+                    print(f"    Saved: maze_speed_accuracy_combined.svg")
+                    print(f"    Saved: maze_speed_accuracy_combined.pdf")
         else:
             print("    No data available for within/outside maze analysis.")
             

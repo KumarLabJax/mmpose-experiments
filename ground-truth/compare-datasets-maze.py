@@ -273,7 +273,9 @@ def main():
                        p9.labs(x='Training Dataset', y='Average RMSE (pixels)') +
                        p9.scale_fill_manual(values=DATASET_COLORS) +
                        FACETED_THEME + p9.theme(
-                           axis_text_x=p9.element_text(angle=45, hjust=1, size=9, family='sans-serif')
+                           axis_text_x=p9.element_text(angle=45, hjust=1, size=9, family='sans-serif'),
+                           axis_title_x=p9.element_text(size=16, family='sans-serif'),
+                           axis_title_y=p9.element_text(size=16, family='sans-serif')
                        )
                   )
                   save_plot(plot_rmse, OUTPUT_PLOT_DIR, 'cross_dataset_all_models_rmse.svg', dpi=300)
@@ -323,10 +325,14 @@ def main():
                     p9.geom_line(size=2, alpha=0.7) +
                     p9.geom_point(size=2, alpha=0.7, stroke=1.2) +
                     p9.scale_y_continuous(limits=(0.5, 1.0)) +
-                    p9.labs(x='Threshold (% Body Length)', y='PCK', color='', title='Maze Trained Models Performance') +
+                    p9.labs(x='Threshold (% Body Length)', y='PCK', color='', title='Model Accuracy') +
                     p9.scale_fill_manual(values=MODEL_COLORS, labels=lambda x: [MODEL_LABELS.get(val, val) for val in x]) +
                     p9.scale_color_manual(values=MODEL_COLORS) +
-                    SINGLE_PANEL_THEME
+                    SINGLE_PANEL_THEME + p9.theme(
+                        axis_title_x=p9.element_text(size=16, family='sans-serif'),
+                        axis_title_y=p9.element_text(size=16, family='sans-serif'),
+                        plot_title=p9.element_text(size=16, family='sans-serif')
+                    )
                 )
                 save_plot(plot_maze_regions, OUTPUT_PLOT_DIR, 'maze_on_maze_gt_evaluation.svg', dpi=300)
                 save_plot(plot_maze_regions, OUTPUT_PLOT_DIR, 'maze_on_maze_gt_evaluation.pdf', dpi=300)
@@ -362,7 +368,11 @@ def main():
                     p9.labs(x='Threshold (Pixels)', y='PCK', color='', title='Maze Trained Models Performance (Pixel Thresholds)') +
                     p9.scale_fill_manual(values=MODEL_COLORS, labels=lambda x: [MODEL_LABELS.get(val, val) for val in x]) +
                     p9.scale_color_manual(values=MODEL_COLORS) +
-                    SINGLE_PANEL_THEME
+                    SINGLE_PANEL_THEME + p9.theme(
+                        axis_title_x=p9.element_text(size=16, family='sans-serif'),
+                        axis_title_y=p9.element_text(size=16, family='sans-serif'),
+                        plot_title=p9.element_text(size=16, family='sans-serif')
+                    )
                 )
                 save_plot(plot_maze_pixel, OUTPUT_PLOT_DIR, 'maze_on_maze_gt_evaluation_pixel.svg', dpi=300)
                 save_plot(plot_maze_pixel, OUTPUT_PLOT_DIR, 'maze_on_maze_gt_evaluation_pixel.pdf', dpi=300)
