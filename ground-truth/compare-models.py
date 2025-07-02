@@ -318,9 +318,9 @@ def main():
             
             # Faceted plot showing within vs outside maze performance side by side
             plot_maze_regions_faceted = (
-                p9.ggplot(combined_maze_df, p9.aes(x='Threshold', y='PCK', color='Model')) +
-                p9.geom_line(size=1, alpha=0.7) +
-                p9.geom_point(size=1, alpha=0.7, stroke=0.7) +
+                p9.ggplot(combined_maze_df, p9.aes(x='Threshold', y='PCK', color='Model', shape='Region')) +
+                p9.geom_line(size=1, alpha=0.5) +
+                p9.geom_point(size=1, alpha=0.7, stroke=1.2) +
                 p9.facet_wrap('~ Region', ncol=2, scales='fixed') +
                 p9.scale_y_continuous(limits=(0.4, 1.0), breaks=np.arange(0.4, 1.1, 0.1)) +
                 p9.scale_x_continuous(breaks=[0, 0.5, 1.0]) +
@@ -336,6 +336,7 @@ def main():
                     'dlc': '#bfa900',
                     'sleap': '#000000'
                 }) +
+                p9.scale_shape_manual(values={'Within Maze': '^', 'Outside Maze': 'o'}) +
                 p9.theme_bw() +
                 p9.theme(
                     figure_size=(3, 3),
