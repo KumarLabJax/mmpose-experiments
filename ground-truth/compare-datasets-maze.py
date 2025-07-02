@@ -303,54 +303,49 @@ def main():
             
             # Create extended model list for single panel plot (includes SLEAP and DLC)
             extended_models = [
-                'bu_dekr',
-                'td_defdetr_deeppose',
                 'td_defdetr_hrnet',
-                'td_retinanet_deeppose',
+                'td_defdetr_deeppose',
                 'td_retinanet_hrnet',
-                'td_yolo_deeppose',
+                'td_retinanet_deeppose',
                 'td_yolo_hrnet',
+                'td_yolo_deeppose',
+                'bu_dekr',
                 'dlc',
                 'sleap'
             ]
+            # Change model order for legend: HRNet before DeepPose
+            custom_model_order = extended_models
+            maze_on_maze_data['Model'] = pd.Categorical(maze_on_maze_data['Model'], categories=custom_model_order, ordered=True)
             
-            if not maze_on_maze_data.empty:
-                # Filter for extended models and enforce order
-                maze_on_maze_data = maze_on_maze_data[maze_on_maze_data['Model'].isin(extended_models)].copy()
-                maze_on_maze_data = enforce_order(maze_on_maze_data, 'Model', extended_models)
-                
-                # Create a simple comparison plot showing Maze Trained models performance
-                plot_maze_regions = (
-                    p9.ggplot(maze_on_maze_data, p9.aes(x='Threshold', y='PCK', color='Model', fill='Model')) +
-                    p9.geom_line(size=2, alpha=0.7) +
-                    p9.geom_point(size=2, alpha=0.7, stroke=1.2) +
-                    p9.scale_y_continuous(limits=(0.4, 1.0), breaks=np.arange(0.4, 1.1, 0.1)) +
-                    p9.scale_x_continuous(breaks=[0, 0.25, 0.5, 0.75, 1]) +
-                    p9.labs(x='Threshold (% Body Length)', y='PCK', color='', title='Model Accuracy') +
-                    p9.scale_fill_manual(values=MODEL_COLORS, labels=lambda x: [MODEL_LABELS.get(val, val) for val in x]) +
-                    p9.scale_color_manual(values=MODEL_COLORS) +
-                    p9.theme_bw() +
-                    p9.theme(
-                        figure_size=(3, 3),
-                        axis_text_x=p9.element_text(size=12, family='sans-serif'),
-                        axis_text_y=p9.element_text(size=12, family='sans-serif'),
-                        axis_title_x=p9.element_text(size=12, family='sans-serif'),
-                        axis_title_y=p9.element_text(size=12, family='sans-serif'),
-                        plot_title=p9.element_text(size=12, family='sans-serif'),
-                        legend_title=p9.element_text(size=12, family='sans-serif'),
-                        legend_text=p9.element_text(size=11, family='sans-serif'),
-                        panel_border=p9.element_rect(color='black', size=1),
-                        panel_grid_major=p9.element_line(color='grey', alpha=0.3),
-                        panel_grid_minor=p9.element_blank(),
-                        legend_position='none'
-                    )
+            plot_maze_regions = (
+                p9.ggplot(maze_on_maze_data, p9.aes(x='Threshold', y='PCK', color='Model')) +
+                p9.geom_line(size=2, alpha=0.7) +
+                p9.geom_point(size=2, alpha=0.7) +
+                p9.scale_y_continuous(limits=(0.4, 1.0), breaks=np.arange(0.4, 1.1, 0.1)) +
+                p9.scale_x_continuous(breaks=[0, 0.25, 0.5, 0.75, 1]) +
+                p9.labs(x='Threshold (% Body Length)', y='PCK', color='', title='Model Accuracy') +
+                p9.scale_color_manual(values=MODEL_COLORS, labels=lambda x: [MODEL_LABELS.get(val, val) for val in x]) +
+                p9.guides(color=p9.guide_legend(nrow=2)) +
+                p9.theme_bw() +
+                p9.theme(
+                    figure_size=(3, 3),
+                    axis_text_x=p9.element_text(size=12, family='sans-serif'),
+                    axis_text_y=p9.element_text(size=12, family='sans-serif'),
+                    axis_title_x=p9.element_text(size=12, family='sans-serif'),
+                    axis_title_y=p9.element_text(size=12, family='sans-serif'),
+                    plot_title=p9.element_text(size=12, family='sans-serif'),
+                    legend_title=p9.element_text(size=12, family='sans-serif'),
+                    legend_text=p9.element_text(size=11, family='sans-serif'),
+                    panel_border=p9.element_rect(color='black', size=1),
+                    panel_grid_major=p9.element_line(color='grey', alpha=0.3),
+                    panel_grid_minor=p9.element_blank(),
+                    legend_position='none'
                 )
-                save_plot(plot_maze_regions, OUTPUT_PLOT_DIR, 'maze_on_maze_gt_evaluation.svg', dpi=300)
-                save_plot(plot_maze_regions, OUTPUT_PLOT_DIR, 'maze_on_maze_gt_evaluation.pdf', dpi=300)
-                print(f"  Saved: maze_on_maze_gt_evaluation.svg")
-                print(f"  Saved: maze_on_maze_gt_evaluation.pdf")
-            else:
-                print("    Skipping Maze on Maze plot: No Maze Trained data found.")
+            )
+            save_plot(plot_maze_regions, OUTPUT_PLOT_DIR, 'maze_on_maze_gt_evaluation.svg', dpi=300)
+            save_plot(plot_maze_regions, OUTPUT_PLOT_DIR, 'maze_on_maze_gt_evaluation.pdf', dpi=300)
+            print(f"  Saved: maze_on_maze_gt_evaluation.svg")
+            print(f"  Saved: maze_on_maze_gt_evaluation.pdf")
         except Exception as e:
             print(f"    Error creating Maze on Maze plot: {e}")
 

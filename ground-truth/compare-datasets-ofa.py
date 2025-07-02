@@ -312,13 +312,15 @@ def main():
                 
                 # Define the order for OFA models (excluding DLC and SLEAP which aren't in OFA data)
                 ofa_model_order = [
-                    'bu_dekr',
-                    'td_defdetr_deeppose',
                     'td_defdetr_hrnet',
-                    'td_retinanet_deeppose',
+                    'td_defdetr_deeppose',
                     'td_retinanet_hrnet',
+                    'td_retinanet_deeppose',
+                    'td_yolo_hrnet',
                     'td_yolo_deeppose',
-                    'td_yolo_hrnet'
+                    'bu_dekr',
+                    'dlc',
+                    'sleap'
                 ]
                 
                 # Enforce model order
@@ -384,13 +386,15 @@ def main():
                 
                 # Define the order for OFA models (excluding DLC and SLEAP which aren't in OFA data)
                 ofa_model_order = [
-                    'bu_dekr',
-                    'td_defdetr_deeppose',
                     'td_defdetr_hrnet',
-                    'td_retinanet_deeppose',
+                    'td_defdetr_deeppose',
                     'td_retinanet_hrnet',
+                    'td_retinanet_deeppose',
+                    'td_yolo_hrnet',
                     'td_yolo_deeppose',
-                    'td_yolo_hrnet'
+                    'bu_dekr',
+                    'dlc',
+                    'sleap'
                 ]
                 
                 # Enforce model order

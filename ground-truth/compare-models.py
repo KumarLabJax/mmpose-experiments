@@ -99,7 +99,17 @@ def main():
 
     # --- Enforce Plot Order --- 
     # Convert 'Model' column to categorical with specified order for consistent plotting
-    model_order = [config['name'] for config in MODEL_CONFIGS]
+    model_order = [
+        'td_defdetr_hrnet',
+        'td_defdetr_deeppose',
+        'td_retinanet_hrnet',
+        'td_retinanet_deeppose',
+        'td_yolo_hrnet',
+        'td_yolo_deeppose',
+        'bu_dekr',
+        'dlc',
+        'sleap'
+    ]
     
     try:
         if not pck_df.empty:
