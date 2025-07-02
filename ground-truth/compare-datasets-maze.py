@@ -30,13 +30,13 @@ MODELS_TO_COMPARE = [
 
 # Model name mapping for facet labels (replace underscores with spaces)
 MODEL_LABELS = {
-    'bu_dekr': 'bu dekr',
-    'td_defdetr_hrnet': 'td def-detr hrnet',
-    'td_defdetr_deeppose': 'td def-detr deeppose',
-    'td_retinanet_hrnet': 'td retinanet hrnet',
-    'td_retinanet_deeppose': 'td retinanet deeppose',
-    'td_yolo_hrnet': 'td yolo hrnet',
-    'td_yolo_deeppose': 'td yolo deeppose',
+    'bu_dekr': 'BU dekr',
+    'td_defdetr_hrnet': 'TD def-detr hrnet',
+    'td_defdetr_deeppose': 'TD def-detr deeppose',
+    'td_retinanet_hrnet': 'TD retinanet hrnet',
+    'td_retinanet_deeppose': 'TD retinanet deeppose',
+    'td_yolo_hrnet': 'TD yolo hrnet',
+    'td_yolo_deeppose': 'TD yolo deeppose',
     'superanimals': 'superanimals',
     'dlc': 'dlc',
     'sleap': 'sleap'
@@ -325,13 +325,24 @@ def main():
                     p9.geom_line(size=2, alpha=0.7) +
                     p9.geom_point(size=2, alpha=0.7, stroke=1.2) +
                     p9.scale_y_continuous(limits=(0.4, 1.0), breaks=np.arange(0.4, 1.1, 0.1)) +
+                    p9.scale_x_continuous(breaks=[0, 0.25, 0.5, 0.75, 1]) +
                     p9.labs(x='Threshold (% Body Length)', y='PCK', color='', title='Model Accuracy') +
                     p9.scale_fill_manual(values=MODEL_COLORS, labels=lambda x: [MODEL_LABELS.get(val, val) for val in x]) +
                     p9.scale_color_manual(values=MODEL_COLORS) +
-                    SINGLE_PANEL_THEME + p9.theme(
-                        axis_title_x=p9.element_text(size=16, family='sans-serif'),
-                        axis_title_y=p9.element_text(size=16, family='sans-serif'),
-                        plot_title=p9.element_text(size=16, family='sans-serif')
+                    p9.theme_bw() +
+                    p9.theme(
+                        figure_size=(3, 3),
+                        axis_text_x=p9.element_text(size=12, family='sans-serif'),
+                        axis_text_y=p9.element_text(size=12, family='sans-serif'),
+                        axis_title_x=p9.element_text(size=12, family='sans-serif'),
+                        axis_title_y=p9.element_text(size=12, family='sans-serif'),
+                        plot_title=p9.element_text(size=12, family='sans-serif'),
+                        legend_title=p9.element_text(size=12, family='sans-serif'),
+                        legend_text=p9.element_text(size=11, family='sans-serif'),
+                        panel_border=p9.element_rect(color='black', size=1),
+                        panel_grid_major=p9.element_line(color='grey', alpha=0.3),
+                        panel_grid_minor=p9.element_blank(),
+                        legend_position='none'
                     )
                 )
                 save_plot(plot_maze_regions, OUTPUT_PLOT_DIR, 'maze_on_maze_gt_evaluation.svg', dpi=300)
