@@ -30,13 +30,13 @@ MODELS_TO_COMPARE = [
 
 # Model name mapping for facet labels (replace underscores with spaces)
 MODEL_LABELS = {
-    'bu_dekr': 'bu dekr',
-    'td_defdetr_hrnet': 'td def-detr hrnet',
-    'td_defdetr_deeppose': 'td def-detr deeppose',
-    'td_retinanet_hrnet': 'td retinanet hrnet',
-    'td_retinanet_deeppose': 'td retinanet deeppose',
-    'td_yolo_hrnet': 'td yolo hrnet',
-    'td_yolo_deeppose': 'td yolo deeppose',
+    'bu_dekr': 'BU\ndekr\n',
+    'td_defdetr_hrnet': 'TD\ndef-detr\nhrnet',
+    'td_defdetr_deeppose': 'TD\ndef-detr\ndeeppose',
+    'td_retinanet_hrnet': 'TD\nretinanet\nhrnet',
+    'td_retinanet_deeppose': 'TD\nretinanet\ndeeppose',
+    'td_yolo_hrnet': 'TD\nyolo\nhrnet',
+    'td_yolo_deeppose': 'TD\nyolo\ndeeppose',
     'superanimals': 'superanimals'
 }
 
@@ -169,8 +169,9 @@ def main():
                  p9.geom_line(size=1.5, alpha=0.6) +
                  p9.geom_point(size=2, alpha=0.6) +
                  p9.facet_wrap('~ Model', ncol=7, scales='free_x', labeller=p9.labeller(Model=lambda x: MODEL_LABELS.get(x, x))) + # Create panel per model
-                 p9.scale_y_continuous(limits=(0, 1.0)) + 
-                 p9.labs(x='Threshold (% Body Length)', y='PCK', color='') + # Removed legend title
+                 p9.scale_y_continuous(limits=(0, 1), breaks=np.arange(0, 1.1, 0.2)) +
+                 p9.scale_x_continuous(breaks=[0, 0.5, 1]) +
+                 p9.labs(x='Threshold (% Body Length)', y='PCK', color='') +
                  p9.scale_color_manual(values={
                      'OFA Trained': '#8b5a96',
                      'OFA + Topview Trained': '#20b2aa', 
@@ -186,7 +187,7 @@ def main():
                      'td_yolo_deeppose': '#f781bf'
                  }) +
                  p9.theme_bw() +
-                 p9.theme(figure_size=(10, 3), 
+                 p9.theme(figure_size=(6, 2), 
                           axis_text_x=p9.element_text(size=9, family='sans-serif'), 
                           axis_text_y=p9.element_text(size=9, family='sans-serif'),
                           axis_title_x=p9.element_text(size=10, family='sans-serif'),
@@ -194,13 +195,12 @@ def main():
                           plot_title=p9.element_text(size=11, family='sans-serif'),
                           legend_title=p9.element_text(size=10, family='sans-serif'),
                           legend_text=p9.element_text(size=9, family='sans-serif'),
-                          strip_text=p9.element_text(size=7, angle=0, hjust=0.5, color='white', family='sans-serif'),
+                          strip_text=p9.element_text(size=8, angle=0, hjust=0.5, color='white', family='sans-serif', weight='normal', margin={'t': 2, 'b': 2}),
                           strip_background=p9.element_rect(fill='grey'),
                           panel_border=p9.element_rect(color='black', size=1),
                           panel_grid_major=p9.element_line(color='grey', alpha=0.3),
                           panel_grid_minor=p9.element_blank(),
-                          legend_position='bottom',
-                          legend_direction='horizontal')
+                          legend_position='none')
             )
             save_plot(plot_rel, OUTPUT_PLOT_DIR, 'ofa_training_comparison_pck_rel.svg', dpi=300)
             print(f"  Saved: ofa_training_comparison_pck_rel.svg")
@@ -217,7 +217,8 @@ def main():
                  p9.geom_line(size=1.5, alpha=0.6) +
                  p9.geom_point(size=2, alpha=0.6) +
                  p9.facet_wrap('~ Model', ncol=7, labeller=p9.labeller(Model=lambda x: MODEL_LABELS.get(x, x))) + 
-                 p9.scale_y_continuous(limits=(0, 1.0)) + 
+                 p9.scale_y_continuous(limits=(0, 1), breaks=np.arange(0, 1.1, 0.2)) +
+                 p9.scale_x_continuous(breaks=[0, 0.5, 1]) +
                  p9.labs(x='Threshold (Pixels)', y='PCK', color='') +
                  p9.scale_color_manual(values={
                      'OFA Trained': '#8b5a96',
@@ -225,7 +226,7 @@ def main():
                      'Topview': '#8b0000'
                  }) +
                  p9.theme_bw() +
-                 p9.theme(figure_size=(10, 3),
+                 p9.theme(figure_size=(6, 2),
                           axis_text_x=p9.element_text(size=9, family='sans-serif'),
                           axis_text_y=p9.element_text(size=9, family='sans-serif'),
                           axis_title_x=p9.element_text(size=10, family='sans-serif'),
@@ -233,7 +234,7 @@ def main():
                           plot_title=p9.element_text(size=11, family='sans-serif'),
                           legend_title=p9.element_text(size=10, family='sans-serif'),
                           legend_text=p9.element_text(size=9, family='sans-serif'),
-                          strip_text=p9.element_text(size=7, angle=0, hjust=0.5, color='white', family='sans-serif'),
+                          strip_text=p9.element_text(size=8, angle=0, hjust=0.5, color='white', family='sans-serif', weight='normal', margin={'t': 2, 'b': 2}),
                           strip_background=p9.element_rect(fill='grey'),
                           panel_border=p9.element_rect(color='black', size=1),
                           panel_grid_major=p9.element_line(color='grey', alpha=0.3),
@@ -267,7 +268,7 @@ def main():
                            'Topview': '#8b0000'
                        }) +
                        p9.theme_bw() +
-                       p9.theme(figure_size=(10, 3),
+                       p9.theme(figure_size=(6, 2),
                                 axis_text_x=p9.element_text(angle=45, hjust=1, size=9, family='sans-serif'),
                                 axis_text_y=p9.element_text(size=9, family='sans-serif'),
                                 axis_title_x=p9.element_text(size=10, family='sans-serif'),
@@ -275,7 +276,7 @@ def main():
                                 plot_title=p9.element_text(size=11, family='sans-serif'),
                                 legend_title=p9.element_text(size=10, family='sans-serif'),
                                 legend_text=p9.element_text(size=9, family='sans-serif'),
-                                strip_text=p9.element_text(size=7, angle=0, hjust=0.5, color='white', family='sans-serif'),
+                                strip_text=p9.element_text(size=8, angle=0, hjust=0.5, color='white', family='sans-serif', weight='normal', margin={'t': 2, 'b': 2}),
                                 strip_background=p9.element_rect(fill='grey'),
                                 panel_border=p9.element_rect(color='black', size=1),
                                 panel_grid_major=p9.element_line(color='grey', alpha=0.3),
@@ -343,7 +344,7 @@ def main():
                     }, labels=lambda x: [MODEL_LABELS.get(val, val) for val in x]) +
                     p9.theme_bw() +
                     p9.theme(
-                        figure_size=(3, 3),
+                        figure_size=(6, 2),
                         axis_text_x=p9.element_text(size=9, family='sans-serif'),
                         axis_text_y=p9.element_text(size=9, family='sans-serif'),
                         axis_title_x=p9.element_text(size=14, family='sans-serif'),
@@ -351,7 +352,7 @@ def main():
                         plot_title=p9.element_text(size=11, family='sans-serif'),
                         legend_title=p9.element_text(size=10, family='sans-serif'),
                         legend_text=p9.element_text(size=9, family='sans-serif'),
-                        strip_text=p9.element_text(size=7, angle=0, hjust=0.5, color='white', family='sans-serif'),
+                        strip_text=p9.element_text(size=8, angle=0, hjust=0.5, color='white', family='sans-serif', weight='normal', margin={'t': 2, 'b': 2}),
                         strip_background=p9.element_rect(fill='grey'),
                         panel_border=p9.element_rect(color='black', size=1),
                         panel_grid_major=p9.element_line(color='grey', alpha=0.3),
@@ -417,7 +418,7 @@ def main():
                     }, labels=lambda x: [MODEL_LABELS.get(val, val) for val in x]) +
                     p9.theme_bw() +
                     p9.theme(
-                        figure_size=(3, 3),
+                        figure_size=(6, 2),
                         axis_text_x=p9.element_text(size=9, family='sans-serif'),
                         axis_text_y=p9.element_text(size=9, family='sans-serif'),
                         axis_title_x=p9.element_text(size=14, family='sans-serif'),
@@ -425,7 +426,7 @@ def main():
                         plot_title=p9.element_text(size=11, family='sans-serif'),
                         legend_title=p9.element_text(size=10, family='sans-serif'),
                         legend_text=p9.element_text(size=9, family='sans-serif'),
-                        strip_text=p9.element_text(size=7, angle=0, hjust=0.5, color='white', family='sans-serif'),
+                        strip_text=p9.element_text(size=8, angle=0, hjust=0.5, color='white', family='sans-serif', weight='normal', margin={'t': 2, 'b': 2}),
                         strip_background=p9.element_rect(fill='grey'),
                         panel_border=p9.element_rect(color='black', size=1),
                         panel_grid_major=p9.element_line(color='grey', alpha=0.3),
