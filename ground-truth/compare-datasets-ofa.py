@@ -18,13 +18,13 @@ OUTPUT_PLOT_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/plots/'
 # Models you want to include in the OFA comparison plots
 # Should match models present in the results_ofa_* CSVs
 MODELS_TO_COMPARE = [
-    'bu_dekr',
     'td_defdetr_hrnet',
     'td_defdetr_deeppose',
     'td_retinanet_hrnet',
     'td_retinanet_deeppose',
     'td_yolo_hrnet',
     'td_yolo_deeppose',
+    'bu_dekr',
     # 'superanimals' # Included for OFA
 ]
 
