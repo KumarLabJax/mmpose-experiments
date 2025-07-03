@@ -30,13 +30,13 @@ MODELS_TO_COMPARE = [
 
 # Model name mapping for facet labels (replace underscores with spaces)
 MODEL_LABELS = {
-    'bu_dekr': 'BU dekr',
-    'td_defdetr_hrnet': 'TD def-detr hrnet',
-    'td_defdetr_deeppose': 'TD def-detr deeppose',
-    'td_retinanet_hrnet': 'TD retinanet hrnet',
-    'td_retinanet_deeppose': 'TD retinanet deeppose',
-    'td_yolo_hrnet': 'TD yolo hrnet',
-    'td_yolo_deeppose': 'TD yolo deeppose',
+    'bu_dekr': 'BU\ndekr\n',
+    'td_defdetr_hrnet': 'TD\ndef-detr\nhrnet',
+    'td_defdetr_deeppose': 'TD\ndef-detr\ndeeppose',
+    'td_retinanet_hrnet': 'TD\nretinanet\nhrnet',
+    'td_retinanet_deeppose': 'TD\nretinanet\ndeeppose',
+    'td_yolo_hrnet': 'TD\nyolo\nhrnet',
+    'td_yolo_deeppose': 'TD\nyolo\ndeeppose',
     'superanimals': 'superanimals',
     'dlc': 'dlc',
     'sleap': 'sleap'
@@ -98,9 +98,10 @@ SINGLE_PANEL_THEME = COMMON_THEME + p9.theme(
 
 # Faceted plot theme
 FACETED_THEME = COMMON_THEME + p9.theme(
-    figure_size=(10, 3),
-    legend_position='bottom',
-    legend_direction='horizontal'
+    figure_size=(6, 2),
+    legend_position='none',
+    strip_text=p9.element_text(size=8, angle=0, hjust=0.5, color='white', family='sans-serif', weight='normal', margin={'t': 2, 'b': 2}),
+    strip_background=p9.element_rect(fill='grey', size=1)
 )
 
 # --- Main Comparison Logic ---
@@ -226,7 +227,8 @@ def main():
                  p9.geom_line(size=1.5, alpha=0.6) +
                  p9.geom_point(size=2, alpha=0.6) +
                  p9.facet_wrap('~ Model', ncol=7, labeller=p9.labeller(Model=lambda x: MODEL_LABELS.get(x, x))) + # Create panel per model
-                 p9.scale_y_continuous(limits=(0, 1.0)) + 
+                 p9.scale_y_continuous(limits=(0, 1), breaks=np.arange(0, 1.1, 0.2)) + 
+                 p9.scale_x_continuous(breaks=[0, 0.5, 1]) +
                  p9.labs(x='Threshold (% Body Length)', y='PCK', color='') + # Removed legend title
                  p9.scale_color_manual(values=DATASET_COLORS) +
                  FACETED_THEME
@@ -246,7 +248,8 @@ def main():
                  p9.geom_line(size=1.5, alpha=0.6) +
                  p9.geom_point(size=2, alpha=0.6) +
                  p9.facet_wrap('~ Model', ncol=7, labeller=p9.labeller(Model=lambda x: MODEL_LABELS.get(x, x))) + # Create panel per model
-                 p9.scale_y_continuous(limits=(0, 1.0)) + 
+                 p9.scale_y_continuous(limits=(0, 1), breaks=np.arange(0, 1.1, 0.2)) + 
+                 p9.scale_x_continuous(breaks=[0, 0.5, 1]) +
                  p9.labs(x='Threshold (Pixels)', y='PCK', color='') +
                  p9.scale_color_manual(values=DATASET_COLORS) +
                  FACETED_THEME
