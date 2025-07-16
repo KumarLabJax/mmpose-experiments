@@ -30,16 +30,16 @@ MODELS_TO_COMPARE = [
 
 # Model name mapping for facet labels (replace underscores with spaces)
 MODEL_LABELS = {
-    'bu_dekr': 'BU\ndekr\n',
-    'td_defdetr_hrnet': 'TD\ndef-detr\nhrnet',
-    'td_defdetr_deeppose': 'TD\ndef-detr\ndeeppose',
-    'td_retinanet_hrnet': 'TD\nretinanet\nhrnet',
-    'td_retinanet_deeppose': 'TD\nretinanet\ndeeppose',
-    'td_yolo_hrnet': 'TD\nyolo\nhrnet',
-    'td_yolo_deeppose': 'TD\nyolo\ndeeppose',
-    'superanimals': 'superanimals',
-    'dlc': 'dlc',
-    'sleap': 'sleap'
+    'bu_dekr': 'BU\nDEKR\n',
+    'td_defdetr_hrnet': 'TD\nDef-DETR\nHRNet',
+    'td_defdetr_deeppose': 'TD\nDef-DETR\nDeepPose',
+    'td_retinanet_hrnet': 'TD\nRetinaNet\nHRNet',
+    'td_retinanet_deeppose': 'TD\nRetinaNet\nDeepPose',
+    'td_yolo_hrnet': 'TD\nYOLO\nHRNet',
+    'td_yolo_deeppose': 'TD\nYOLO\nDeepPose',
+    'superanimals': 'Superanimals',
+    'dlc': 'DLC',
+    'sleap': 'SLEAP'
 }
 
 # Dataset identifiers corresponding to the suffixes used in the saved Maze CSV filenames
