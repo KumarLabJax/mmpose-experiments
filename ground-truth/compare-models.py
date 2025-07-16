@@ -427,9 +427,9 @@ def main():
                     # Speed vs Accuracy plot with within/outside maze separation
                     plot_speed_accuracy_maze = (
                         p9.ggplot(combined_speed_data, p9.aes(x='Speed', y='PCK', color='Model', shape='Region')) +
-                        p9.geom_line(p9.aes(group='Model'), alpha=0.3, size=2) +  # Add connecting lines
-                        p9.geom_point(size=2, alpha=0.7, fill='white', stroke=1.5) +
-                        p9.scale_y_continuous(limits=(0.4, 1.0), breaks=np.arange(0.4, 1.1, 0.1)) +
+                        p9.geom_line(p9.aes(group='Model'), alpha=1, size=2) +  # Add connecting lines
+                        p9.geom_point(size=2, alpha=1, fill='white', stroke=1.5) +
+                        p9.scale_y_continuous(limits=(0.6, 1.0), breaks=np.arange(0.6, 1.1, 0.1)) +
                         p9.labs(
                             x='Speed (fps)',
                             y=f'PCK ({SPEED_PCK_THRESHOLD * 100:.0f}% Body Length)',
