@@ -223,14 +223,19 @@ def main():
     if not all_models_pck_rel_agg.empty:
         try:
             plot_rel = (
-                 p9.ggplot(all_models_pck_rel_agg, p9.aes(x='Threshold', y='PCK', color='Dataset')) +
-                 p9.geom_line(size=1.5, alpha=0.6) +
-                 p9.geom_point(size=2, alpha=0.6) +
+                 p9.ggplot(all_models_pck_rel_agg, p9.aes(x='Threshold', y='PCK', color='Dataset', shape='Dataset')) +
+                 p9.geom_line(size=0.6, alpha=0.6) +
+                 p9.geom_point(size=1.7, alpha=0.8, fill='none', stroke=0.7) +
                  p9.facet_wrap('~ Model', ncol=7, labeller=p9.labeller(Model=lambda x: MODEL_LABELS.get(x, x))) + # Create panel per model
                  p9.scale_y_continuous(limits=(0, 1), breaks=np.arange(0, 1.1, 0.2)) + 
                  p9.scale_x_continuous(limits=(0, 1), breaks=[0, 1], labels=[0, 1]) +
-                 p9.labs(x='Threshold (% Body Length)', y='PCK', color='') + # Removed legend title
+                 p9.labs(x='Threshold (% Body Length)', y='PCK', color='', shape='') + # Removed legend title
                  p9.scale_color_manual(values=DATASET_COLORS) +
+                 p9.scale_shape_manual(values={
+                     'Maze Trained': 'x',
+                     'Maze+Topview Trained': 'D',
+                     'Topview Trained': '+'
+                 }) +
                  FACETED_THEME
             )
             save_plot(plot_rel, OUTPUT_PLOT_DIR, 'cross_dataset_all_models_pck_rel.svg', dpi=300)

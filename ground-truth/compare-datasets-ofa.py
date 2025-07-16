@@ -165,26 +165,22 @@ def main():
     if not all_models_pck_rel_agg.empty:
         try:
             plot_rel = (
-                 p9.ggplot(all_models_pck_rel_agg, p9.aes(x='Threshold', y='PCK', color='Dataset')) +
-                 p9.geom_line(size=1.5, alpha=0.6) +
-                 p9.geom_point(size=2, alpha=0.6) +
+                 p9.ggplot(all_models_pck_rel_agg, p9.aes(x='Threshold', y='PCK', color='Dataset', shape='Dataset')) +
+                 p9.geom_line(size=0.6, alpha=0.6) +
+                 p9.geom_point(size=1.7, alpha=0.8, fill='none', stroke=0.7) +
                  p9.facet_wrap('~ Model', ncol=7, scales='free_x', labeller=p9.labeller(Model=lambda x: MODEL_LABELS.get(x, x))) + # Create panel per model
                  p9.scale_y_continuous(limits=(0, 1), breaks=np.arange(0, 1.1, 0.2)) +
                  p9.scale_x_continuous(limits=(0, 1), breaks=[0, 1], labels=[0, 1]) +
-                 p9.labs(x='Threshold (% Body Length)', y='PCK', color='') +
+                 p9.labs(x='Threshold (% Body Length)', y='PCK', color='', shape='') +
                  p9.scale_color_manual(values={
                      'OFA Trained': '#8b5a96',
                      'OFA + Topview Trained': '#20b2aa', 
                      'Topview': '#8b0000'
                  }) +
-                 p9.scale_fill_manual(values={
-                     'bu_dekr': '#e41a1c',
-                     'td_defdetr_hrnet': '#377eb8', 
-                     'td_defdetr_deeppose': '#4daf4a',
-                     'td_retinanet_hrnet': '#984ea3',
-                     'td_retinanet_deeppose': '#ff7f00',
-                     'td_yolo_hrnet': '#a65628',
-                     'td_yolo_deeppose': '#f781bf'
+                 p9.scale_shape_manual(values={
+                     'OFA Trained': 'x',
+                     'OFA + Topview Trained': 'D',
+                     'Topview': '+'
                  }) +
                  p9.theme_bw() +
                  p9.theme(figure_size=(6, 2), 
