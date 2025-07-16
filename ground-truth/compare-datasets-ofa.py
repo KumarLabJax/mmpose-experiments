@@ -170,7 +170,7 @@ def main():
                  p9.geom_point(size=2, alpha=0.6) +
                  p9.facet_wrap('~ Model', ncol=7, scales='free_x', labeller=p9.labeller(Model=lambda x: MODEL_LABELS.get(x, x))) + # Create panel per model
                  p9.scale_y_continuous(limits=(0, 1), breaks=np.arange(0, 1.1, 0.2)) +
-                 p9.scale_x_continuous(breaks=[0, 0.5, 1]) +
+                 p9.scale_x_continuous(limits=(0, 1), breaks=[0, 1], labels=[0, 1]) +
                  p9.labs(x='Threshold (% Body Length)', y='PCK', color='') +
                  p9.scale_color_manual(values={
                      'OFA Trained': '#8b5a96',

@@ -228,7 +228,7 @@ def main():
                  p9.geom_point(size=2, alpha=0.6) +
                  p9.facet_wrap('~ Model', ncol=7, labeller=p9.labeller(Model=lambda x: MODEL_LABELS.get(x, x))) + # Create panel per model
                  p9.scale_y_continuous(limits=(0, 1), breaks=np.arange(0, 1.1, 0.2)) + 
-                 p9.scale_x_continuous(breaks=[0, 0.5, 1]) +
+                 p9.scale_x_continuous(limits=(0, 1), breaks=[0, 1], labels=[0, 1]) +
                  p9.labs(x='Threshold (% Body Length)', y='PCK', color='') + # Removed legend title
                  p9.scale_color_manual(values=DATASET_COLORS) +
                  FACETED_THEME
@@ -275,6 +275,7 @@ def main():
                        p9.facet_wrap('~ Model', ncol=7, labeller=p9.labeller(Model=lambda x: MODEL_LABELS.get(x, x))) + 
                        p9.labs(x='Training Dataset', y='Average RMSE (pixels)') +
                        p9.scale_fill_manual(values=DATASET_COLORS) +
+                       p9.theme_bw() +
                        FACETED_THEME + p9.theme(
                            axis_text_x=p9.element_text(angle=45, hjust=1, size=9, family='sans-serif'),
                            axis_title_x=p9.element_text(size=16, family='sans-serif'),
