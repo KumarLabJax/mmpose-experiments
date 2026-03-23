@@ -212,15 +212,9 @@ train_cfg = dict(
 val_cfg = dict(type='ValLoop')
 test_cfg = dict(type='TestLoop')
 
-param_scheduler = [
-    dict(
-        type='MultiStepLR',
-        begin=0,
-        end=max_epochs,
-        by_epoch=True,
-        milestones=[40],
-        gamma=0.1)
-]
+# Intended schedule for this run was effectively constant LR: the previous milestone
+# was beyond `max_epochs`, so no decay was applied during training.
+param_scheduler = []
 
 # Added to save the best performing epoch
 default_hooks = dict(

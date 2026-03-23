@@ -1,4 +1,5 @@
-# MMPose config: DETR on TopviewMouse5K dataset (27 keypoints, SuperAnimals format) — explored but not reported (dataset too small for convergence)
+# MMPose config: DETR on TopviewMouse5K dataset (27 keypoints, SuperAnimals format) — archival / explored but not reported
+# Plain DETR was exploratory here and is retained as an archival config rather than a recommended one.
 # Part of the configs-topviewmouse/ experiment set.
 # See README.md for training instructions and path setup.
 # -----------------------------------------------------------------------
@@ -168,7 +169,7 @@ model = dict(
     positional_encoding=dict(num_feats=128, normalize=True),
     bbox_head=dict(
         type='DETRHead',
-        num_classes=80,
+        num_classes=80,  # archival note: this file is kept for record-keeping, not as the preferred detector config
         embed_dims=256,
         loss_cls=dict(
             type='CrossEntropyLoss',

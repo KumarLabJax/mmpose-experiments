@@ -88,9 +88,10 @@ optim_wrapper = dict(
     clip_grad=dict(max_norm=35, norm_type=2)) # also deleted another optim_wrapper that had no clip_grad which could also affect the loss
 
 # learning policy
+# Intended schedule for this run was effectively constant LR after warmup: the
+# previous MultiStepLR milestones were beyond `max_epochs`, so they never fired.
 param_scheduler = [
     dict(type='LinearLR', start_factor=0.1, by_epoch=False, begin=0, end=2000),
-    dict(type='MultiStepLR', by_epoch=True, milestones=[218, 246], gamma=0.1)
 ]
 
 # adjusted to save best model

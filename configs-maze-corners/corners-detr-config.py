@@ -1,4 +1,5 @@
-# MMPose config: DETR on Maze-Corners dataset (4 keypoints: tl, tr, br, bl) — explored but not reported (dataset too small for convergence)
+# MMPose config: DETR on Maze-Corners dataset (4 keypoints: tl, tr, br, bl) — archival / explored but not reported
+# Plain DETR was exploratory here and is retained as an archival config rather than a recommended one.
 # Part of the configs-maze-corners/ experiment set.
 # See README.md for training instructions and path setup.
 # -----------------------------------------------------------------------
@@ -195,7 +196,7 @@ model = dict(
     positional_encoding=dict(num_feats=128, normalize=True),
     bbox_head=dict(
         type='DETRHead',
-        num_classes=80,
+        num_classes=80,  # archival note: this file is kept for record-keeping, not as the preferred detector config
         embed_dims=256,
         loss_cls=dict(
             type='CrossEntropyLoss',

@@ -29,7 +29,7 @@ We systematically compare several pose estimation architectures — both top-dow
 | DLC | Baseline | — | DeepLabCut |
 | SLEAP | Baseline | — | SLEAP |
 
-> Note: Plain DETR was also explored but excluded from the manuscript — dataset size was insufficient for convergence.
+> Note: Plain DETR configs in this repository are archival experiment records. They were explored, including expected single-class settings where appropriate, but were not used in the manuscript because performance/convergence remained poor on these data.
 
 **Datasets:**
 
