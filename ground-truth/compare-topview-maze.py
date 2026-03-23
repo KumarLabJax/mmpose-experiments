@@ -356,13 +356,7 @@ def main():
         if maze_topview_exists and not maze_topview_pck_df.empty:
             print("\nGenerating and saving plots for maze-topview dataset...")
             try:
-                # Combine speed info into rmse_df if available
-                speed_map_mt = {config['name']: config['speed'] for config in MAZE_TOPVIEW_CONFIGS if 'speed' in config}
-                if 'Model' in maze_topview_rmse_df.columns:
-                     maze_topview_rmse_df['Speed'] = maze_topview_rmse_df['Model'].map(speed_map_mt)
-                else:
-                     print("Warning: Cannot add Speed to maze_topview_rmse_df, 'Model' column missing.")
-                
+                # Speed column already added to maze_topview_rmse_df during the save step above
                 create_comparison_plots(
                     pck_df=maze_topview_pck_df, 
                     pixel_df=maze_topview_pixel_df, 
@@ -386,13 +380,7 @@ def main():
         if topview_exists and not topview_pck_df.empty:
             print("\nGenerating and saving plots for topview dataset...")
             try:
-                # Combine speed info into rmse_df if available
-                speed_map_tv = {config['name']: config['speed'] for config in TOPVIEW_CONFIGS if 'speed' in config}
-                if 'Model' in topview_rmse_df.columns:
-                     topview_rmse_df['Speed'] = topview_rmse_df['Model'].map(speed_map_tv)
-                else:
-                    print("Warning: Cannot add Speed to topview_rmse_df, 'Model' column missing.")
-                    
+                # Speed column already added to topview_rmse_df during the save step above
                 create_comparison_plots(
                     pck_df=topview_pck_df, 
                     pixel_df=topview_pixel_df, 

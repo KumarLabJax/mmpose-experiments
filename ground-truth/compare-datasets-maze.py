@@ -318,19 +318,8 @@ def main():
             all_data = pd.concat(all_pck_rel_dfs, ignore_index=True)
             maze_on_maze_data = all_data[all_data['Dataset'] == 'Maze Trained'].copy()
             
-            # Create extended model list for single panel plot (includes SLEAP and DLC)
-            extended_models = [
-                'td_defdetr_hrnet',
-                'td_defdetr_deeppose',
-                'td_retinanet_hrnet',
-                'td_retinanet_deeppose',
-                'td_yolo_hrnet',
-                'td_yolo_deeppose',
-                'bu_dekr',
-                'dlc',
-                'sleap'
-            ]
-            # Change model order for legend: HRNet before DeepPose
+            # Extended model list for single panel plot (MODELS_TO_COMPARE + SLEAP and DLC)
+            extended_models = MODELS_TO_COMPARE + ['dlc', 'sleap']
             custom_model_order = extended_models
             maze_on_maze_data['Model'] = pd.Categorical(maze_on_maze_data['Model'], categories=custom_model_order, ordered=True)
             

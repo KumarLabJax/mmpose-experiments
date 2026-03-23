@@ -61,9 +61,73 @@ PCK_THRESHOLDS = np.arange(0.1, 1.1, 0.1) # Body length percentage thresholds
 PIXEL_THRESHOLDS = np.arange(10, 110, 10) # Pixel distance thresholds
 SPEED_PCK_THRESHOLD = 0.5 # PCK threshold used for speed vs accuracy plot
 
-# --- Helper Functions ---
+# --- Constants for within/outside maze analysis ---
+_MODEL_COLORS = {
+    'bu_dekr': '#e41a1c',
+    'td_defdetr_deeppose': '#4daf4a',
+    'td_defdetr_hrnet': '#377eb8',
+    'td_retinanet_deeppose': '#ff7f00',
+    'td_retinanet_hrnet': '#984ea3',
+    'td_yolo_deeppose': '#f781bf',
+    'td_yolo_hrnet': '#a65628',
+    'dlc': '#bfa900',
+    'sleap': '#000000'
+}
 
-# Removed local create_pck_plot function definition (was lines 53-80)
+_MAZE_REGIONS_THEME = p9.theme_bw() + p9.theme(
+    figure_size=(3, 3),
+    axis_text_x=p9.element_text(size=12, family='sans-serif'),
+    axis_text_y=p9.element_text(size=12, family='sans-serif'),
+    axis_title_x=p9.element_text(size=12, family='sans-serif'),
+    axis_title_y=p9.element_text(size=12, family='sans-serif'),
+    legend_title=p9.element_text(size=12, family='sans-serif'),
+    legend_text=p9.element_text(size=11, family='sans-serif'),
+    panel_border=p9.element_rect(color='black', size=1),
+    panel_grid_major=p9.element_line(color='grey', alpha=0.3),
+    panel_grid_minor=p9.element_blank(),
+    legend_position='none'
+)
+
+
+def _compute_region_pck(region_data, final_gt, model_name, thresholds, label):
+    """Compute per-threshold PCK results for one maze region (within or outside).
+
+    Returns a list of result dicts with keys Threshold, PCK, Model, Region.
+    """
+    results = []
+    if region_data.empty:
+        return results
+    for threshold in thresholds:
+        errors = []
+        for _, row in region_data.iterrows():
+            if pd.notna(row['pos_x_pred']) and pd.notna(row['pos_y_pred']):
+                errors.append(np.linalg.norm(
+                    np.array([row['pos_x_gt'], row['pos_y_gt']]) -
+                    np.array([row['pos_x_pred'], row['pos_y_pred']])
+                ))
+            else:
+                errors.append(np.nan)
+        if not errors:
+            continue
+        body_lengths = []
+        for frame in region_data['frame'].unique():
+            frame_gt = final_gt[final_gt['frame'] == frame]
+            nose_data = frame_gt[frame_gt['keypoint'] == 'nose']
+            butt_data = frame_gt[frame_gt['keypoint'] == 'butt']
+            if not nose_data.empty and not butt_data.empty:
+                body_lengths.append(np.linalg.norm([
+                    nose_data.iloc[0]['pos_x'] - butt_data.iloc[0]['pos_x'],
+                    nose_data.iloc[0]['pos_y'] - butt_data.iloc[0]['pos_y']
+                ]))
+        if body_lengths:
+            pck_values = compute_pck_for_thresholds(
+                np.array(body_lengths), np.array(errors), 2, [threshold]
+            )
+            if len(pck_values) > 0 and not np.isnan(pck_values[0]):
+                results.append({'Threshold': threshold, 'PCK': pck_values[0],
+                                 'Model': model_name, 'Region': label})
+    return results
+
 
 # --- Main Script Logic ---
 def main():
@@ -216,99 +280,12 @@ def main():
                 print(f"        Within maze data points: {len(within_maze_data)}")
                 print(f"        Outside maze data points: {len(outside_maze_data)}")
                 
-                # Calculate PCK for each threshold for within maze
-                if not within_maze_data.empty:
-                    for threshold in PCK_THRESHOLDS:
-                        # Calculate errors for within maze data
-                        errors = []
-                        for _, row in within_maze_data.iterrows():
-                            if pd.notna(row['pos_x_pred']) and pd.notna(row['pos_y_pred']):
-                                gt_point = np.array([row['pos_x_gt'], row['pos_y_gt']])
-                                pred_point = np.array([row['pos_x_pred'], row['pos_y_pred']])
-                                error = np.linalg.norm(gt_point - pred_point)
-                                errors.append(error)
-                            else:
-                                errors.append(np.nan)
-                        
-                        # Calculate PCK for this threshold
-                        if len(errors) > 0:
-                            # Get body lengths for within maze frames
-                            within_frames = within_maze_data['frame'].unique()
-                            within_body_lengths = []
-                            for frame in within_frames:
-                                frame_gt = final_gt[final_gt['frame'] == frame]
-                                if len(frame_gt) >= 2:  # Need at least nose and butt
-                                    nose_data = frame_gt[frame_gt['keypoint'] == 'nose']
-                                    butt_data = frame_gt[frame_gt['keypoint'] == 'butt']
-                                    if not nose_data.empty and not butt_data.empty:
-                                        body_length = np.linalg.norm([
-                                            nose_data.iloc[0]['pos_x'] - butt_data.iloc[0]['pos_x'],
-                                            nose_data.iloc[0]['pos_y'] - butt_data.iloc[0]['pos_y']
-                                        ])
-                                        within_body_lengths.append(body_length)
-                            
-                            if len(within_body_lengths) > 0:
-                                # Calculate PCK using the existing function
-                                pck_values = compute_pck_for_thresholds(
-                                    np.array(within_body_lengths), 
-                                    np.array(errors), 
-                                    2, 
-                                    [threshold]
-                                )
-                                if len(pck_values) > 0 and not np.isnan(pck_values[0]):
-                                    within_maze_results.append({
-                                        'Threshold': threshold,
-                                        'PCK': pck_values[0],
-                                        'Model': model_name,
-                                        'Region': 'Within Maze'
-                                    })
-                
-                # Calculate PCK for each threshold for outside maze
-                if not outside_maze_data.empty:
-                    for threshold in PCK_THRESHOLDS:
-                        # Calculate errors for outside maze data
-                        errors = []
-                        for _, row in outside_maze_data.iterrows():
-                            if pd.notna(row['pos_x_pred']) and pd.notna(row['pos_y_pred']):
-                                gt_point = np.array([row['pos_x_gt'], row['pos_y_gt']])
-                                pred_point = np.array([row['pos_x_pred'], row['pos_y_pred']])
-                                error = np.linalg.norm(gt_point - pred_point)
-                                errors.append(error)
-                            else:
-                                errors.append(np.nan)
-                        
-                        # Calculate PCK for this threshold
-                        if len(errors) > 0:
-                            # Get body lengths for outside maze frames
-                            outside_frames = outside_maze_data['frame'].unique()
-                            outside_body_lengths = []
-                            for frame in outside_frames:
-                                frame_gt = final_gt[final_gt['frame'] == frame]
-                                if len(frame_gt) >= 2:  # Need at least nose and butt
-                                    nose_data = frame_gt[frame_gt['keypoint'] == 'nose']
-                                    butt_data = frame_gt[frame_gt['keypoint'] == 'butt']
-                                    if not nose_data.empty and not butt_data.empty:
-                                        body_length = np.linalg.norm([
-                                            nose_data.iloc[0]['pos_x'] - butt_data.iloc[0]['pos_x'],
-                                            nose_data.iloc[0]['pos_y'] - butt_data.iloc[0]['pos_y']
-                                        ])
-                                        outside_body_lengths.append(body_length)
-                            
-                            if len(outside_body_lengths) > 0:
-                                # Calculate PCK using the existing function
-                                pck_values = compute_pck_for_thresholds(
-                                    np.array(outside_body_lengths), 
-                                    np.array(errors), 
-                                    2, 
-                                    [threshold]
-                                )
-                                if len(pck_values) > 0 and not np.isnan(pck_values[0]):
-                                    outside_maze_results.append({
-                                        'Threshold': threshold,
-                                        'PCK': pck_values[0],
-                                        'Model': model_name,
-                                        'Region': 'Outside Maze'
-                                    })
+                within_maze_results.extend(
+                    _compute_region_pck(within_maze_data, final_gt, model_name, PCK_THRESHOLDS, 'Within Maze')
+                )
+                outside_maze_results.extend(
+                    _compute_region_pck(outside_maze_data, final_gt, model_name, PCK_THRESHOLDS, 'Outside Maze')
+                )
         
         # Create DataFrames for within/outside maze results
         within_df = pd.DataFrame(within_maze_results)
@@ -335,34 +312,12 @@ def main():
                 p9.scale_y_continuous(limits=(0.4, 1.0), breaks=np.arange(0.4, 1.1, 0.1)) +
                 p9.scale_x_continuous(breaks=[0, 0.5, 1.0]) +
                 p9.labs(x='Threshold (% Body Length)', y='PCK', color='') +
-                p9.scale_color_manual(values={
-                    'bu_dekr': '#e41a1c',
-                    'td_defdetr_deeppose': '#4daf4a',
-                    'td_defdetr_hrnet': '#377eb8',
-                    'td_retinanet_deeppose': '#ff7f00',
-                    'td_retinanet_hrnet': '#984ea3',
-                    'td_yolo_deeppose': '#f781bf',
-                    'td_yolo_hrnet': '#a65628',
-                    'dlc': '#bfa900',
-                    'sleap': '#000000'
-                }) +
+                p9.scale_color_manual(values=_MODEL_COLORS) +
                 p9.scale_shape_manual(values={'Within Maze': '^', 'Outside Maze': 'o'}) +
-                p9.theme_bw() +
-                p9.theme(
-                    figure_size=(3, 3),
-                    axis_text_x=p9.element_text(size=12, family='sans-serif'),
-                    axis_text_y=p9.element_text(size=12, family='sans-serif'),
-                    axis_title_x=p9.element_text(size=12, family='sans-serif'),
-                    axis_title_y=p9.element_text(size=12, family='sans-serif'),
+                _MAZE_REGIONS_THEME + p9.theme(
                     plot_title=p9.element_text(size=16, family='sans-serif'),
-                    legend_title=p9.element_text(size=12, family='sans-serif'),
-                    legend_text=p9.element_text(size=11, family='sans-serif'),
                     strip_text=p9.element_text(size=12, angle=0, hjust=0.5, color='white', family='sans-serif'),
                     strip_background=p9.element_rect(fill='grey', size=1),
-                    panel_border=p9.element_rect(color='black', size=1),
-                    panel_grid_major=p9.element_line(color='grey', alpha=0.3),
-                    panel_grid_minor=p9.element_blank(),
-                    legend_position='none'
                 )
             )
             save_plot(plot_maze_regions_faceted, OUTPUT_PLOT_DIR, 'maze_performance_by_region_faceted.svg', dpi=300)
@@ -378,17 +333,7 @@ def main():
                 p9.scale_y_continuous(limits=(0.4, 1.0), breaks=np.arange(0.4, 1.1, 0.1)) +
                 p9.labs(x='Threshold (% Body Length)', y='PCK', color='', linetype='Maze Region', 
                        title='Within vs Outside Maze Performance') +
-                p9.scale_color_manual(values={
-                    'bu_dekr': '#e41a1c',
-                    'td_defdetr_deeppose': '#4daf4a',
-                    'td_defdetr_hrnet': '#377eb8',
-                    'td_retinanet_deeppose': '#ff7f00',
-                    'td_retinanet_hrnet': '#984ea3',
-                    'td_yolo_deeppose': '#f781bf',
-                    'td_yolo_hrnet': '#a65628',
-                    'dlc': '#bfa900',
-                    'sleap': '#000000'
-                }) +
+                p9.scale_color_manual(values=_MODEL_COLORS) +
                 p9.scale_linetype_manual(values={'Within Maze': 'solid', 'Outside Maze': 'dashed'}) +
                 p9.theme_bw() +
                 p9.theme(
@@ -447,32 +392,10 @@ def main():
                             shape='Maze Region',
                             title='Speed vs Accuracy'
                         ) +
-                        p9.scale_color_manual(values={
-                            'bu_dekr': '#e41a1c',
-                            'td_defdetr_deeppose': '#4daf4a',
-                            'td_defdetr_hrnet': '#377eb8',
-                            'td_retinanet_deeppose': '#ff7f00',
-                            'td_retinanet_hrnet': '#984ea3',
-                            'td_yolo_deeppose': '#f781bf',
-                            'td_yolo_hrnet': '#a65628',
-                            'dlc': '#bfa900',
-                            'sleap': '#000000'
-                        }, guide=False) +  # Hide color legend
+                        p9.scale_color_manual(values=_MODEL_COLORS, guide=False) +  # Hide color legend
                         p9.scale_shape_manual(values={'Within Maze': '^', 'Outside Maze': 'o'}) +
-                        p9.theme_bw() +
-                        p9.theme(
-                            figure_size=(3, 3),
-                            axis_text_x=p9.element_text(size=12, family='sans-serif'),
-                            axis_text_y=p9.element_text(size=12, family='sans-serif'),
-                            axis_title_x=p9.element_text(size=12, family='sans-serif'),
-                            axis_title_y=p9.element_text(size=12, family='sans-serif'),
+                        _MAZE_REGIONS_THEME + p9.theme(
                             plot_title=p9.element_text(size=12, family='sans-serif'),
-                            legend_title=p9.element_text(size=12, family='sans-serif'),
-                            legend_text=p9.element_text(size=11, family='sans-serif'),
-                            panel_border=p9.element_rect(color='black', size=1),
-                            panel_grid_major=p9.element_line(color='grey', alpha=0.3),
-                            panel_grid_minor=p9.element_blank(),
-                            legend_position='none'
                         )
                     )
                     save_plot(plot_speed_accuracy_maze, OUTPUT_PLOT_DIR, 'maze_speed_accuracy_maze.svg', dpi=300)
