@@ -1,4 +1,5 @@
 # MMPose config: DETR on Maze-Mouse dataset (2 keypoints: nose, butt) — explored but not reported (dataset too small for convergence)
+# Initial testing showed low performance, then when parameters were adjusted, the model would not converge (too small dataset)
 # Part of the configs-maze-mouse/ experiment set.
 # See README.md for training instructions and path setup.
 # -----------------------------------------------------------------------

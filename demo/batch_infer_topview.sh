@@ -1,4 +1,8 @@
 #!/bin/bash
+# Batch top-down inference script for the TopviewMouse5K dataset.
+# Reads a list of image paths from stdin and runs YOLOv3 + HRNet inference on each.
+# Usage: sbatch demo/batch_infer_topview.sh <image_list.txt>
+# NOTE: All paths below are set to internal cluster paths. Update them for your environment.
 #
 #SBATCH --job-name=mmpose-batch-topview
 #

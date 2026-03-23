@@ -1,4 +1,11 @@
 # Copyright (c) OpenMMLab. All rights reserved.
+"""
+Bottom-up pose estimation inference script (adapted from MMPose).
+
+Runs DEKR bottom-up inference on a single image or video, saving predictions
+as JSON. Used as the inference entrypoint in the batch pipeline (vm/extract-bottom-up.sh).
+Visualization is disabled for batch inference; only JSON prediction saving is used.
+"""
 import logging
 import mimetypes
 import os

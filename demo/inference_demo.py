@@ -6,6 +6,10 @@ on a single image. Adapted from the official MMPose demo notebook for interactiv
 exploration. Not used in the paper pipeline — see bottomup_demo.py and
 topdown_demo_with_mmdet.py for the batch inference scripts.
 """
+# -----------------------------------------------------------------------
+# NOTE: Paths below are set to internal cluster paths used during the
+# experiments. Update them for your environment.
+# -----------------------------------------------------------------------
 
 import mmcv
 from mmcv import imread

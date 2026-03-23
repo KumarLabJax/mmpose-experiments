@@ -1,3 +1,9 @@
+"""
+Shared utility functions for the ground-truth evaluation pipeline.
+
+Provides data loading, keypoint filtering, PCK and RMSE metric calculation,
+and plotting helpers used by all compare-*.py scripts.
+"""
 import pandas as pd
 import scipy
 import numpy as np

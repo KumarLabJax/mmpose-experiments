@@ -1,4 +1,11 @@
 # Copyright (c) OpenMMLab. All rights reserved.
+"""
+Top-down pose estimation inference script with MMDet detector (adapted from MMPose).
+
+Runs a two-stage pipeline: MMDet detector for bounding boxes followed by an MMPose
+keypoint model. Used as the inference entrypoint in the batch pipeline
+(demo/batch_infer_topview.sh). Visualization is disabled for batch inference.
+"""
 import logging
 import mimetypes
 import os

@@ -8,6 +8,10 @@ the image set for a dataset split before MMPose training or inference.
 Input:  COCO JSON file, source image directory
 Output: images copied to destination directory
 """
+# -----------------------------------------------------------------------
+# NOTE: Paths below are set to internal cluster paths used during the
+# experiments. Update them for your environment.
+# -----------------------------------------------------------------------
 
 import json
 import os
