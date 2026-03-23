@@ -118,7 +118,6 @@ combined_df = pd.merge(left=df_bbox_maze, right=df_keypoints,left_on='file_name'
 # Initialize lists and variables
 images = []
 annotations = []
-annotatation_id = 0
 # Process each row in combined_df
 for index, row in combined_df.iterrows():
 	final_keypoints = [

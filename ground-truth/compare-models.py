@@ -39,7 +39,9 @@ OUTPUT_PLOT_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/plots/'
 OUTPUT_CSV_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/pck_csv/' # Added CSV output path
 GT_FILE = os.path.join(BASE_DATA_DIR, 'gt_all_data.csv')
 
-# Define models, their data files, loading functions, and speeds (FPS)
+# Inference speed (FPS) was measured on an NVIDIA V100 GPU. We report FPS
+# alongside PCK to show trade-offs between accuracy and throughput relevant
+# for large-scale inference.
 MODEL_CONFIGS = [
     # Order: bu_dekr, td_defdetr_deeppose, td_defdetr_hrnet, td_retinanet_deeppose,
     #        td_retinanet_hrnet, td_yolo_deeppose, td_yolo_hrnet, dlc, sleap
