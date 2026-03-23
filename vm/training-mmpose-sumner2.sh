@@ -1,4 +1,7 @@
 #!/bin/bash
+# SLURM job script for training an MMPose model on the Sumner2 cluster (gpus partition).
+# Submit with: sbatch training-mmpose-sumner2.sh
+# Update config_file.py to point to the desired config.
 #
 #SBATCH --job-name=mmdet-train-maze
 #

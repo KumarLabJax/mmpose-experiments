@@ -1,3 +1,10 @@
+# MMPose config: DETR on Maze-Mouse dataset (2 keypoints: nose, butt) — explored but not reported (dataset too small for convergence)
+# Part of the configs-maze-mouse/ experiment set.
+# See README.md for training instructions and path setup.
+# -----------------------------------------------------------------------
+# NOTE: data_root and annotation paths below are set to internal cluster
+# paths used during the experiments. Update them for your environment.
+# -----------------------------------------------------------------------
 _base_ = ['/projects/kumar-lab/choij/mmpose/mmdetection/configs/_base_/default_runtime.py']
 
 # dataset settings

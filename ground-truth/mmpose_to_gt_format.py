@@ -1,7 +1,24 @@
+"""
+Convert MMPose prediction JSON (maze dataset) to comparison CSV format.
+
+Reads two MMPose output JSON files — one for mouse keypoints, one for maze
+corners — and merges them into a single per-keypoint CSV with columns: frame,
+keypoint, pos_x, pos_y, probability, model. This is the conversion step between
+raw MMPose inference output and the evaluation scripts in ground-truth/.
+
+Input:  MMPose results JSON for mouse keypoints and maze corners
+Output: CSV file with per-keypoint predictions
+"""
 
 import json
 import pandas as pd
 import numpy as np
+
+# -----------------------------------------------------------------------
+# NOTE: Paths below are set to the internal cluster paths used during the
+# experiments described in the paper. Update these to point to your local
+# data if adapting this script for another environment.
+# -----------------------------------------------------------------------
 
 # Path to the mouse JSON file
 mouse_json_file = '/projects/kumar-lab/choij/maze-gt-evaluation/frames/results/results_mouse_ground_truth.json'

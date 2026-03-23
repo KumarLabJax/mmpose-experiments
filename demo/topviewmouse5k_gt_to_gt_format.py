@@ -1,6 +1,24 @@
+"""
+Convert COCO ground-truth JSON (TopviewMouse5K or OFA) to comparison CSV format.
+
+Reads a COCO annotation JSON file and extracts ground-truth keypoint positions
+into a per-keypoint CSV with columns: frame, keypoint, pos_x, pos_y, probability,
+model. This produces the ground-truth reference file used by the evaluation scripts
+in ground-truth/.
+
+Input:  COCO annotation JSON (TopviewMouse5K test split or OFA validation)
+Output: CSV file with per-keypoint ground-truth positions
+"""
+
 import json
 import pandas as pd
 import os
+
+# -----------------------------------------------------------------------
+# NOTE: Paths below are set to the internal cluster paths used during the
+# experiments described in the paper. Update these to point to your local
+# data if adapting this script for another environment.
+# -----------------------------------------------------------------------
 
 # Set up paths
 # json_file = '/projects/kumar-lab/choij/mmpose/TopviewMouse5K/annotations/splits/openfield_test.json'

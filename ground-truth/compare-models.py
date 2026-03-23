@@ -4,6 +4,8 @@ Calculates PCK metrics, pixel errors, and RMSE.
 Requires all input CSV files to be in the common format from upstream scripts.
 Produces comparison plots.
 '''
+# Produces: Figure 1 B/C/D (maze model comparison, PCK curves, speed vs accuracy).
+# Also writes metric CSVs (results_maze_*.csv) read by compare-datasets-maze.py.
 import pandas as pd
 import numpy as np
 import plotnine as p9
@@ -23,6 +25,12 @@ from models_utils import (
     load_all_models,
     create_comparison_plots
 )
+
+# -----------------------------------------------------------------------
+# NOTE: Paths below are set to the internal cluster paths used during the
+# experiments described in the paper. Update these to point to your local
+# data if adapting this script for another environment.
+# -----------------------------------------------------------------------
 
 # --- Configuration ---
 # Adjust these paths and parameters as needed

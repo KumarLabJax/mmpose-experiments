@@ -34,6 +34,8 @@ def process_one_image(args,
     elif isinstance(img, np.ndarray):
         img = mmcv.bgr2rgb(img)
 
+    # Visualization disabled for batch inference — predictions are saved to JSON.
+    # Uncomment the block below to enable per-frame visualization:
     # if visualizer is not None:
     #     visualizer.add_datasample(
     #         'result',
@@ -106,9 +108,7 @@ def main():
     assert args.show or (args.output_root != '')
     assert args.input != ''
 
-    output_file = None
-    # if args.output_root:
-    #     mmengine.mkdir_or_exist(args.output_root)
+    output_file = None  # Video output disabled; only JSON prediction saving is used.
 
     if args.save_predictions:
         assert args.output_root != ''

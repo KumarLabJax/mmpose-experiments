@@ -2,12 +2,20 @@
 This script compares the performance of different models across different datasets on the maze dataset gt.
 It generates plots for relative PCK, absolute PCK, and RMSE for each model and dataset combination.
 """
+# Produces: Figure 2 (cross-dataset maze: Maze / Topview / Maze+Topview trained).
+# Depends on metric CSVs from compare-models.py and compare-topview-maze.py — run those first.
 import pandas as pd
 import numpy as np
 import plotnine as p9
 import os
 import sys
 from models_utils import save_plot, read_in_data, read_in_dlc, nose_butt_extract, calculate_pixel_error, compute_pck_for_thresholds, get_gt_body_lengths # Import save_plot utility and additional functions
+
+# -----------------------------------------------------------------------
+# NOTE: Paths below are set to the internal cluster paths used during the
+# experiments described in the paper. Update these to point to your local
+# data if adapting this script for another environment.
+# -----------------------------------------------------------------------
 
 # --- Configuration ---
 CSV_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/pck_csv/'

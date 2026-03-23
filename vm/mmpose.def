@@ -1,3 +1,10 @@
+# Singularity container definition for MMPose training and inference.
+# Used for all model training and prediction extraction on the Sumner2 cluster.
+# Build with: singularity build mmpose.sif mmpose.def
+# Run with:   singularity exec --nv mmpose.sif python /mmpose/tools/train.py <config>
+# Note: The evaluation/plotting scripts (ground-truth/) are run outside this container.
+#       See requirements-analysis.txt for those dependencies.
+
 Bootstrap: docker
 From: pytorch/pytorch:2.3.1-cuda12.1-cudnn8-devel
 Stage: spython-base

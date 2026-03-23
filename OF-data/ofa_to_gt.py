@@ -1,5 +1,22 @@
+"""
+Convert MMPose inference results on the OFA dataset to comparison CSV format.
+
+Reads an MMPose output JSON file (instance_info format) and flattens it into
+a per-keypoint CSV with columns: frame, keypoint, pos_x, pos_y, probability, model.
+This CSV is the input format expected by the evaluation scripts in ground-truth/.
+
+Input:  MMPose results JSON (results_ofa-gt.json)
+Output: CSV file with per-keypoint predictions
+"""
+
 import json
 import pandas as pd
+
+# -----------------------------------------------------------------------
+# NOTE: Paths below are set to the internal cluster paths used during the
+# experiments described in the paper. Update these to point to your local
+# data if adapting this script for another environment.
+# -----------------------------------------------------------------------
 
 # Path to the JSON files
 mouse_json_file = '/projects/kumar-lab/choij/maze-gt-evaluation/ofa-gt-images/test/results_ofa-gt.json'

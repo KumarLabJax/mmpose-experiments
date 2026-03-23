@@ -1,4 +1,7 @@
 #!/bin/bash
+# SLURM job script for training the maze-corners MMPose model on the Sumner2 cluster.
+# Submit with: sbatch training-mmpose-sumner2-corners.sh
+# Update mc_config_file.py to point to the desired corners config.
 #
 #SBATCH --job-name=mmdet-train-maze
 #

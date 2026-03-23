@@ -1,0 +1,9 @@
+# Requirements for running the evaluation and plotting scripts in ground-truth/
+# These are NOT included in the MMPose Singularity container (vm/mmpose.def).
+# Install with: pip install -r requirements-analysis.txt
+
+pandas
+numpy
+scipy
+plotnine
+pycocotools

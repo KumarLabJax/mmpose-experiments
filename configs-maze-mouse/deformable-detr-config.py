@@ -1,3 +1,10 @@
+# MMPose config: DeformableDETR on Maze-Mouse dataset (2 keypoints: nose, butt)
+# Part of the configs-maze-mouse/ experiment set.
+# See README.md for training instructions and path setup.
+# -----------------------------------------------------------------------
+# NOTE: data_root and annotation paths below are set to internal cluster
+# paths used during the experiments. Update them for your environment.
+# -----------------------------------------------------------------------
 _base_ = ['/projects/kumar-lab/choij/mmpose/mmdetection/configs/_base_/default_runtime.py']
 
 # Copied and pasted from _base_/datasets/coco_detection.py and modified. This was originally called in the _base_ list above.

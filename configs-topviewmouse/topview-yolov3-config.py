@@ -1,3 +1,10 @@
+# MMPose config: YOLOv3+pose on TopviewMouse5K dataset (27 keypoints, SuperAnimals format)
+# Part of the configs-topviewmouse/ experiment set.
+# See README.md for training instructions and path setup.
+# -----------------------------------------------------------------------
+# NOTE: data_root and annotation paths below are set to internal cluster
+# paths used during the experiments. Update them for your environment.
+# -----------------------------------------------------------------------
 _base_ = ['/projects/kumar-lab/choij/mmpose/mmdetection/configs/_base_/schedules/schedule_1x.py', '/projects/kumar-lab/choij/mmpose/mmdetection/configs/_base_/default_runtime.py']
 
 # model settings

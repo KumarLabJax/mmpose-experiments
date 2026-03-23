@@ -21,6 +21,7 @@ Requirements:
     The ground truth file must be from the maze dataset, while model files contain
     predictions from topview-trained models applied to maze data.
 """
+# Pipeline step: produces topview-on-maze plots and metric CSVs (results_topview_on_maze_*.csv) read by compare-datasets-maze.py (Figure 2).
 import pandas as pd
 import numpy as np
 import os
@@ -42,6 +43,12 @@ from models_utils import (
     calculate_metrics_for_model,
     create_comparison_plots
 )
+
+# -----------------------------------------------------------------------
+# NOTE: Paths below are set to the internal cluster paths used during the
+# experiments described in the paper. Update these to point to your local
+# data if adapting this script for another environment.
+# -----------------------------------------------------------------------
 
 # --- Configuration ---
 # Data directory with maze GT

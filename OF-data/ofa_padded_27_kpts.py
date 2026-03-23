@@ -1,9 +1,22 @@
-# Use this script to convert OFA training data to COCO format with 27 keypoints (0-padded for the extra keypoints)
-# Container: /projects/kumar-lab/choij/mmpose/mmpose.sif
+"""
+Reformat OFA COCO annotations from 12 keypoints to the 27-keypoint SuperAnimals layout.
+
+The 12 OFA keypoints are mapped to the corresponding positions in the 27-keypoint
+SuperAnimals skeleton. Unmapped keypoints are zero-padded with visibility=0. This
+is required to train a unified model on the combined OFA + TopviewMouse5K dataset.
+
+Input:  {training,validation}-of.json  (12-kpt OFA COCO JSON from ofa.py)
+Output: 27_kpts/{train,validation}.json  (27-kpt COCO JSON)
+"""
 
 from pycocotools.coco import COCO
 import json
 
+# -----------------------------------------------------------------------
+# NOTE: Paths below are set to the internal cluster paths used during the
+# experiments described in the paper. Update these to point to your local
+# data if adapting this script for another environment.
+# -----------------------------------------------------------------------
 ''' Read in ofa annotations'''
 # File paths for train splits
 original_ofa_annotation_path = '/projects/kumar-lab/choij/mmpose/OF_dataset/training-of.json'

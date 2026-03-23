@@ -1,3 +1,11 @@
+"""
+Run top-down inference (HRNet + YOLOv3) on a TopviewMouse5K image.
+
+Uses trained Kumar Lab model checkpoints to run detection and pose estimation on a
+single TopviewMouse5K frame. Intended as an interactive diagnostic script rather
+than a batch pipeline. For batch inference see demo/batch_infer_topview.sh and
+topdown_demo_with_mmdet.py.
+"""
 
 import mmcv
 from mmcv import imread
@@ -20,6 +28,11 @@ except (ImportError, ModuleNotFoundError):
 local_runtime = False
 
 
+# -----------------------------------------------------------------------
+# NOTE: Paths below are set to the internal cluster paths used during the
+# experiments described in the paper. Update these to point to your local
+# data if adapting this script for another environment.
+# -----------------------------------------------------------------------
 img = '/projects/kumar-lab/choij/mmpose/TopviewMouse5K/openfield_images_test_split/img0003_4632.png'
 pose_config = '/projects/kumar-lab/choij/mmpose/config_files/topview-hrnet-config.py'
 pose_checkpoint = '/projects/kumar-lab/choij/mmpose/final_models/test-hrnet-best_coco_AP_epoch_60.pth'

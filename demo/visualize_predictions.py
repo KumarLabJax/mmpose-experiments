@@ -1,8 +1,24 @@
+"""
+Overlay model keypoint predictions onto OFA frames and save annotated images.
+
+Reads a per-keypoint prediction CSV (from a model output conversion script) and
+the corresponding OFA image directory, draws predicted keypoints on each frame,
+and writes the annotated images to an output directory for visual inspection.
+
+Input:  Per-keypoint CSV (model predictions), OFA image directory
+Output: Annotated PNG images saved to output_dir
+"""
 
 import pandas as pd
 import matplotlib.pyplot as plt
 import cv2
 import os
+
+# -----------------------------------------------------------------------
+# NOTE: Paths below are set to the internal cluster paths used during the
+# experiments described in the paper. Update these to point to your local
+# data if adapting this script for another environment.
+# -----------------------------------------------------------------------
 
 # Path to the CSV file
 csv_file = '/projects/kumar-lab/choij/maze-gt-evaluation/gt-data-frames/ofa/bu_dekr_mmpose_all_data.csv'

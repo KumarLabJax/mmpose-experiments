@@ -1,3 +1,12 @@
+"""
+Example script demonstrating top-down pose estimation inference with MMPose + MMDet.
+
+Runs a detector to find bounding boxes and then a pose estimator to predict keypoints
+on a single image. Adapted from the official MMPose demo notebook for interactive
+exploration. Not used in the paper pipeline — see bottomup_demo.py and
+topdown_demo_with_mmdet.py for the batch inference scripts.
+"""
+
 import mmcv
 from mmcv import imread
 import mmengine

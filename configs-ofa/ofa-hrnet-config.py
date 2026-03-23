@@ -1,3 +1,10 @@
+# MMPose config: HRNet on Open Field Arena (OFA) dataset (12 keypoints)
+# Part of the configs-ofa/ experiment set.
+# See README.md for training instructions and path setup.
+# -----------------------------------------------------------------------
+# NOTE: data_root and annotation paths below are set to internal cluster
+# paths used during the experiments. Update them for your environment.
+# -----------------------------------------------------------------------
 _base_ = ['/mmpose/configs/_base_/default_runtime.py']
 
 # runtime

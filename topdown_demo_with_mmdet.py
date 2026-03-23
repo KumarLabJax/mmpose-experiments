@@ -241,13 +241,7 @@ def main():
     assert args.det_config is not None
     assert args.det_checkpoint is not None
 
-    output_file = None
-    # if args.output_root:
-    #     mmengine.mkdir_or_exist(args.output_root)
-    #     output_file = os.path.join(args.output_root,
-    #                                os.path.basename(args.input))
-    #     if args.input == 'webcam':
-    #         output_file += '.mp4'
+    output_file = None  # Video output disabled; only JSON prediction saving is used.
 
     if args.save_predictions:
         assert args.output_root != ''
@@ -276,7 +270,7 @@ def main():
     # then pass to the model in init_pose_estimator
     visualizer.set_dataset_meta(
         pose_estimator.dataset_meta, skeleton_style=args.skeleton_style)
-    visualizer = None
+    visualizer = None  # Visualization disabled for batch inference.
 
     if args.input == 'webcam':
         input_type = 'webcam'

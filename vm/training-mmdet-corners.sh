@@ -1,4 +1,7 @@
 #!/bin/bash
+# SLURM job script for training an MMDet object detector on maze corners.
+# Used for the bounding-box stage of top-down corner detection pipelines.
+# Submit with: sbatch training-mmdet-corners.sh
 #
 #SBATCH --job-name=mmdet-train-maze
 #
