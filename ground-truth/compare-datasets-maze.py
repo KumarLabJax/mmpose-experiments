@@ -9,7 +9,7 @@ import numpy as np
 import plotnine as p9
 import os
 import sys
-from models_utils import save_plot, read_in_data, read_in_dlc, nose_butt_extract, calculate_pixel_error, compute_pck_for_thresholds, get_gt_body_lengths # Import save_plot utility and additional functions
+from models_utils import save_plot
 
 # -----------------------------------------------------------------------
 # NOTE: Paths below are set to the internal cluster paths used during the

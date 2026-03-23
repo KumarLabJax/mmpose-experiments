@@ -30,7 +30,6 @@ import traceback
 from models_utils import (
     # General utilities
     read_in_data,
-    save_plot,
     
     # Topview-specific functions
     filter_keypoints_topview_nb,
@@ -353,11 +352,6 @@ def main():
             topview_pixel_df = pd.DataFrame()
             topview_rmse_df = pd.DataFrame()
         
-        # Create an output directory if it doesn't exist
-        if not os.path.exists(OUTPUT_PLOT_DIR):
-            os.makedirs(OUTPUT_PLOT_DIR)
-            print(f"Created output directory: {OUTPUT_PLOT_DIR}")
-        
         # Generate and save plots for maze-topview dataset
         if maze_topview_exists and not maze_topview_pck_df.empty:
             print("\nGenerating and saving plots for maze-topview dataset...")
@@ -381,13 +375,6 @@ def main():
                 )
                 
                 print(f"Maze-topview plots saved with prefix 'maze_topview_on_maze' to {OUTPUT_PLOT_DIR}")
-                # # Old check - remove if create_comparison_plots handles errors/skips well
-                # for filename in ['maze_topview_dataset_pck_thresholds.png', 'maze_topview_dataset_pixel_threshold.png', 'maze_topview_dataset_rmse_keypoints.png']:
-                #     full_path = os.path.join(OUTPUT_PLOT_DIR, filename)
-                #     if os.path.exists(full_path):
-                #         print(f"  Plot file created: {filename}")
-                #     else:
-                #         print(f"  WARNING: Plot file not created: {filename}")
             except Exception as e:
                 print(f"ERROR creating maze-topview plots: {str(e)}")
                 traceback.print_exc()
@@ -418,13 +405,6 @@ def main():
                 )
                 
                 print(f"Topview plots saved with prefix 'topview_on_maze' to {OUTPUT_PLOT_DIR}")
-                # # Old check - remove if create_comparison_plots handles errors/skips well
-                # for filename in ['topview_maze_dataset_pck_thresholds.png', 'topview_maze_dataset_pixel_threshold.png', 'topview_maze_dataset_rmse_keypoints.png']:
-                #     full_path = os.path.join(OUTPUT_PLOT_DIR, filename)
-                #     if os.path.exists(full_path):
-                #         print(f"  Plot file created: {filename}")
-                #     else:
-                #         print(f"  WARNING: Plot file not created: {filename}")
             except Exception as e:
                 print(f"ERROR creating topview plots: {str(e)}")
                 traceback.print_exc()

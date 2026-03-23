@@ -1197,12 +1197,7 @@ def create_comparison_plots(pck_df, pixel_df, rmse_df, model_configs, output_dir
             the speed vs. accuracy plot. Defaults to 0.5.
         pck_y_limits (tuple, optional): Y-axis limits for PCK plots. Defaults to (0, 1.0).
 
-    Returns:
-        dict: A dictionary containing the plotnine ggplot objects created,
-              keyed by plot type ('pck_rel', 'pck_abs', 'rmse', 'speed_acc').
-              Returns None for plots that couldn't be generated.
     """
-    plots = {}
     model_order = [config['name'] for config in model_configs]
 
     # --- Helper to apply categorical order --- 
@@ -1225,7 +1220,7 @@ def create_comparison_plots(pck_df, pixel_df, rmse_df, model_configs, output_dir
     # --- 1. PCK vs. Body Length Threshold Plot --- 
     if pck_df is not None and not pck_df.empty:
         try:
-            plots['pck_rel'] = (
+            plot = (
                 p9.ggplot(pck_df, p9.aes(x='Threshold', y='PCK', color='Model')) +
                 p9.geom_line() +
                 p9.geom_point() +
@@ -1235,18 +1230,16 @@ def create_comparison_plots(pck_df, pixel_df, rmse_df, model_configs, output_dir
                 p9.scale_color_brewer(type='qual', palette='Set1') +
                 p9.theme_bw()
             )
-            save_plot(plots['pck_rel'], output_dir, f'{filename_prefix}_pck_thresholds.png')
+            save_plot(plot, output_dir, f'{filename_prefix}_pck_thresholds.png')
         except Exception as e:
             print(f"Error creating/saving {plot_title_prefix} Relative PCK plot: {e}")
-            plots['pck_rel'] = None
     else:
         print(f"Skipping {plot_title_prefix} Relative PCK plot: No data.")
-        plots['pck_rel'] = None
 
     # --- 2. PCK vs. Pixel Distance Plot --- 
     if pixel_df is not None and not pixel_df.empty:
         try:
-            plots['pck_abs'] = (
+            plot = (
                 p9.ggplot(pixel_df, p9.aes(x='Threshold', y='PCK', color='Model')) +
                 p9.geom_line() +
                 p9.geom_point() +
@@ -1256,13 +1249,11 @@ def create_comparison_plots(pck_df, pixel_df, rmse_df, model_configs, output_dir
                 p9.scale_color_brewer(type='qual', palette='Set1') +
                 p9.theme_bw()
             )
-            save_plot(plots['pck_abs'], output_dir, f'{filename_prefix}_pixel_threshold.png')
+            save_plot(plot, output_dir, f'{filename_prefix}_pixel_threshold.png')
         except Exception as e:
             print(f"Error creating/saving {plot_title_prefix} Absolute PCK plot: {e}")
-            plots['pck_abs'] = None
     else:
         print(f"Skipping {plot_title_prefix} Absolute PCK plot: No data.")
-        plots['pck_abs'] = None
 
     # --- 3. RMSE Plot --- 
     if rmse_df is not None and not rmse_df.empty and 'Average RMSE' in rmse_df.columns:
@@ -1273,7 +1264,7 @@ def create_comparison_plots(pck_df, pixel_df, rmse_df, model_configs, output_dir
         
         if not rmse_plot_df.empty:
             try:
-                plots['rmse'] = (
+                plot = (
                     p9.ggplot(rmse_plot_df, p9.aes(x='Model', y='Average RMSE', color='Model')) +
                     p9.geom_point(size=3) + # Using points instead of bars
                     p9.labs(x='Model', y='Average RMSE (pixels)') +
@@ -1282,20 +1273,16 @@ def create_comparison_plots(pck_df, pixel_df, rmse_df, model_configs, output_dir
                     p9.theme_bw() +
                     p9.theme(axis_text_x=p9.element_text(angle=45, ha='right'))
                 )
-                save_plot(plots['rmse'], output_dir, f'{filename_prefix}_rmse_keypoints.png')
+                save_plot(plot, output_dir, f'{filename_prefix}_rmse_keypoints.png')
             except Exception as e:
                 print(f"Error creating/saving {plot_title_prefix} RMSE plot: {e}")
-                plots['rmse'] = None
         else:
              print(f"Skipping {plot_title_prefix} RMSE plot: No valid RMSE data after coercing/dropping NaNs.")
-             plots['rmse'] = None
     else:
         print(f"Skipping {plot_title_prefix} RMSE plot: No data or 'Average RMSE' column missing.")
-        plots['rmse'] = None
 
     # --- 4. Speed vs Accuracy Plot --- 
     # Requires pck_df, rmse_df, and 'Speed' column in rmse_df
-    plots['speed_acc'] = None # Initialize
     if pck_df is not None and not pck_df.empty and rmse_df is not None and not rmse_df.empty and 'Speed' in rmse_df.columns:
         speed_plot_data = pck_df[pck_df['Threshold'] == speed_pck_threshold].copy()
         speed_map = rmse_df.set_index('Model')['Speed'].to_dict()
@@ -1313,7 +1300,7 @@ def create_comparison_plots(pck_df, pixel_df, rmse_df, model_configs, output_dir
 
         if not speed_plot_data.empty:
             try:
-                plots['speed_acc'] = (
+                plot = (
                     p9.ggplot(speed_plot_data, p9.aes(x='Speed', y='PCK', color='Model')) +
                     p9.geom_point(size=4) +
                     p9.scale_y_continuous(limits=pck_y_limits) +
@@ -1322,15 +1309,12 @@ def create_comparison_plots(pck_df, pixel_df, rmse_df, model_configs, output_dir
                     p9.scale_color_brewer(type='qual', palette='Set1') +
                     p9.theme_bw()
                 )
-                save_plot(plots['speed_acc'], output_dir, f'{filename_prefix}_speed_accuracy.png')
+                save_plot(plot, output_dir, f'{filename_prefix}_speed_accuracy.png')
             except Exception as e:
                 print(f"Error creating or saving {plot_title_prefix} Speed vs Accuracy plot: {e}")
-                plots['speed_acc'] = None
         else:
             print(f"Skipping {plot_title_prefix} Speed vs Accuracy plot: No models with valid speed and PCK data found at threshold {speed_pck_threshold}.")
     elif 'Speed' not in rmse_df.columns:
          print(f"Skipping {plot_title_prefix} Speed vs Accuracy plot: 'Speed' column not found in rmse_df.")
     else:
         print(f"Skipping {plot_title_prefix} Speed vs Accuracy plot: Missing PCK or RMSE data.")
-
-    return plots

@@ -15,7 +15,6 @@ import sys
 from models_utils import (
     # General utilities
     read_in_data,
-    save_plot,
     
     # Topview-specific functions
     filter_keypoints_topview,
