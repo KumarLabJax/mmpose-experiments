@@ -15,17 +15,21 @@ This repository contains the configuration files, data conversion scripts, and e
 
 We systematically compare several pose estimation architectures — both top-down and bottom-up — trained and evaluated on laboratory mouse datasets. The study examines accuracy (PCK, RMSE), inference speed, and cross-dataset generalization. Baseline comparisons include SLEAP, DeepLabCut, and SuperAnimals.
 
-**Architectures evaluated:**
+**Models evaluated:**
 
-| Paradigm | Pose model | Object detector(s) |
-|----------|-----------|---------------------|
-| Top-down | HRNet | RetinaNet, YOLOv3, DeformableDETR |
-| Top-down | DeepPose | RetinaNet, YOLOv3, DeformableDETR |
-| Top-down | DETR † | — (end-to-end) |
-| Top-down | DeformableDETR | — (end-to-end) |
-| Bottom-up | DEKR | — |
+| Model | Approach | Detector | Keypoint model |
+|-------|----------|----------|----------------|
+| TD Def-DETR HRNet | Top-down | DeformableDETR | HRNet |
+| TD Def-DETR DeepPose | Top-down | DeformableDETR | DeepPose |
+| TD RetinaNet HRNet | Top-down | RetinaNet | HRNet |
+| TD RetinaNet DeepPose | Top-down | RetinaNet | DeepPose |
+| TD YOLO HRNet | Top-down | YOLOv3 | HRNet |
+| TD YOLO DeepPose | Top-down | YOLOv3 | DeepPose |
+| BU DEKR | Bottom-up | — | DEKR |
+| DLC | Baseline | — | DeepLabCut |
+| SLEAP | Baseline | — | SLEAP |
 
-> † DETR was evaluated but excluded from the manuscript — the dataset size was insufficient for the model to converge.
+> Note: Plain DETR was also explored but excluded from the manuscript — dataset size was insufficient for convergence.
 
 **Datasets:**
 
@@ -227,7 +231,7 @@ If you use the TopviewMouse5K dataset or SuperAnimals models, please also cite:
 
 ## License
 
-MIT License — see [LICENSE](LICENSE) for details.
+The Jackson Laboratory Platform License Agreement for Non-Commercial Use — see [LICENSE](LICENSE) for details.
 
 ## Contact
 
