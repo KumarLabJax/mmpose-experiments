@@ -36,9 +36,9 @@ We systematically compare several pose estimation architectures — both top-dow
 | Dataset | Description | # Keypoints |
 |---------|-------------|-------------|
 | Kumar Lab Maze | Top-down video of mice in a maze (The Jackson Laboratory) | 2 (nose, tail base) |
-| Maze-Corners | Maze corner landmarks used for spatial normalization in the inference pipeline | 4 (corners tl/tr/br/bl) — *not reported in manuscript* |
+| Kumar Lab Maze Corners | Maze corner landmarks included for prototyping and spatial normalization in the inference pipeline; not included in manuscript | 4 (corners tl/tr/br/bl) |
 | OFA | Open Field Arena recordings (The Jackson Laboratory) | 12 |
-| TopviewMouse5K | Large-scale top-view mouse dataset from Ye et al. 2024 — not our dataset | 27 (SuperAnimals format) |
+| TopviewMouse5K | Large-scale top-view mouse dataset (Ye et al. 2024) | 27 (SuperAnimals format) |
 | TopviewMouse-OFA | Cross-dataset: TopviewMouse model retrained in MMPose, evaluated on OFA | — |
 | TopviewMouse-Maze | Cross-dataset: TopviewMouse model retrained in MMPose, evaluated on Maze | — |
 
@@ -212,20 +212,6 @@ If you use this code, please cite:
 }
 ```
 
-If you use the TopviewMouse5K dataset or SuperAnimals models, please also cite:
-
-```bibtex
-@article{ye2024superanimal,
-  title={SuperAnimal pretrained pose estimation models for behavioral analysis},
-  author={Ye, Shaokai and Filippova, Anastasiia and Lauer, Jessy and Schneider, Steffen and Vidal, Maxime and Qiu, Tian and Mathis, Alexander and Mathis, Mackenzie Weygandt},
-  journal={Nature Communications},
-  volume={15},
-  number={1},
-  pages={5165},
-  year={2024},
-  publisher={Nature Publishing Group UK London}
-}
-```
 
 ---
 
