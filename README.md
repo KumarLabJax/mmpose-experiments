@@ -2,10 +2,10 @@
 
 Code accompanying the manuscript:
 
-> **[INSERT PAPER TITLE]**
+> **Adoption of MMPose, a general purpose pose estimation library, for animal tracking**
 > Jessica D. Choi and Vivek Kumar
 > The Jackson Laboratory
-> *[Journal/Conference, Year]* — [DOI/Link]
+> *Journal and DOI to be confirmed upon acceptance, 2026*
 
 This repository contains the configuration files, data conversion scripts, and evaluation code used to benchmark multiple pose estimation architectures on mouse behavior datasets using the [MMPose](https://github.com/open-mmlab/mmpose) framework.
 
@@ -203,12 +203,12 @@ See `ground-truth/models_utils.py` for the full metric implementations.
 If you use this code, please cite:
 
 ```bibtex
-@article{choi2025mmpose,
-  title   = {[INSERT PAPER TITLE]},
+@article{choi2026adoption,
+  title   = {Adoption of MMPose, a general purpose pose estimation library, for animal tracking},
   author  = {Choi, Jessica D. and Kumar, Vivek},
-  journal = {[INSERT JOURNAL]},
-  year    = {[INSERT YEAR]},
-  doi     = {[INSERT DOI]}
+  journal = {TBD},
+  year    = {2026},
+  doi     = {TBD}
 }
 ```
 
