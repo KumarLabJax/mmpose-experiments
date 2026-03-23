@@ -31,14 +31,17 @@ We systematically compare several pose estimation architectures — both top-dow
 
 | Dataset | Description | # Keypoints |
 |---------|-------------|-------------|
-| Topview-Maze | Top-down video of mice in a maze | 2 (nose, tail base) |
+| Kumar Lab Maze | Top-down video of mice in a maze (The Jackson Laboratory) | 2 (nose, tail base) |
 | Maze-Corners | Maze corner landmarks used for spatial normalization in the inference pipeline | 4 (corners tl/tr/br/bl) — *not reported in manuscript* |
-| OFA | Open Field Activity recordings | 12 |
-| TopviewMouse5K | Large-scale top-view mouse dataset | 2 |
-| TopviewMouse-OFA | Cross-dataset: topview model on OFA data | — |
-| TopviewMouse-Maze | Cross-dataset: topview model on maze data | — |
+| OFA | Open Field Arena recordings (The Jackson Laboratory) | 12 |
+| TopviewMouse5K | Large-scale top-view mouse dataset from Ye et al. 2024 — not our dataset | 27 (SuperAnimals format) |
+| TopviewMouse-OFA | Cross-dataset: TopviewMouse model retrained in MMPose, evaluated on OFA | — |
+| TopviewMouse-Maze | Cross-dataset: TopviewMouse model retrained in MMPose, evaluated on Maze | — |
 
-> **Data availability:** All datasets used in this study were collected at The Jackson Laboratory and are not publicly available. The scripts document the processing pipeline but cannot be run without access to the original data.
+> **Data availability:**
+> - **Kumar Lab Maze:** Available on Zenodo — [INSERT ZENODO DOI].
+> - **OFA:** Available on Zenodo at https://zenodo.org/records/6380163.
+> - **TopviewMouse5K:** Not our dataset — see [Ye et al. 2024](https://doi.org/10.1038/s41467-024-48792-2) for access.
 
 ---
 
@@ -205,6 +208,21 @@ If you use this code, please cite:
 }
 ```
 
+If you use the TopviewMouse5K dataset or SuperAnimals models, please also cite:
+
+```bibtex
+@article{ye2024superanimal,
+  title={SuperAnimal pretrained pose estimation models for behavioral analysis},
+  author={Ye, Shaokai and Filippova, Anastasiia and Lauer, Jessy and Schneider, Steffen and Vidal, Maxime and Qiu, Tian and Mathis, Alexander and Mathis, Mackenzie Weygandt},
+  journal={Nature Communications},
+  volume={15},
+  number={1},
+  pages={5165},
+  year={2024},
+  publisher={Nature Publishing Group UK London}
+}
+```
+
 ---
 
 ## License
@@ -214,4 +232,4 @@ MIT License — see [LICENSE](LICENSE) for details.
 ## Contact
 
 Jessica D. Choi · [jaycee.choi@jax.org](mailto:jaycee.choi@jax.org)
-Vivek Kumar · The Jackson Laboratory
+Vivek Kumar · [vivek.kumar@jax.org](mailto:vivek.kumar@jax.org)
