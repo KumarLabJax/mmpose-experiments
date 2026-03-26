@@ -1,5 +1,22 @@
+"""
+Convert SuperAnimals PoseV6 HDF5 predictions (OFA dataset) to comparison CSV format.
+
+Reads the HDF5 output from SuperAnimals PoseV6 inference on the OFA ground-truth
+frames and converts it to the standard per-keypoint CSV format used by the evaluation
+scripts.
+
+Input:  ofa-gt_pose_est_v6.h5  (SuperAnimals HDF5 output, OFA test frames)
+Output: CSV file with per-keypoint predictions (model = 'superanimals')
+"""
+
 import h5py
 import pandas as pd
+
+# -----------------------------------------------------------------------
+# NOTE: Paths below are set to the internal cluster paths used during the
+# experiments described in the paper. Update these to point to your local
+# data if adapting this script for another environment.
+# -----------------------------------------------------------------------
 
 # Path to your HDF5 file
 h5_file_path = "/projects/kumar-lab/choij/maze-gt-evaluation/ofa-gt-images/posev6/ofa-gt_pose_est_v6.h5"

@@ -1,3 +1,14 @@
+"""
+Convert Open Field Activity (OFA) annotations from HDF5 format to COCO JSON.
+
+Reads the OFA HDF5 annotation file containing 12 mouse keypoints and writes
+a COCO-format JSON file (images + annotations + categories) for use with MMPose.
+Run once for the training split and once for the validation split by toggling
+the `dataset` variable below.
+
+Input:  merged_pose_annos_2019-06-26.h5 (OFA annotation file)
+Output: {train,validation}-of.json  (COCO-format annotation file)
+"""
 
 import h5py
 import numpy as np
@@ -7,6 +18,11 @@ import os
 # dataset = 'training'
 dataset = 'validation'
 
+# -----------------------------------------------------------------------
+# NOTE: Paths below are set to the internal cluster paths used during the
+# experiments described in the paper. Update these to point to your local
+# data if adapting this script for another environment.
+# -----------------------------------------------------------------------
 annotation_file = '/projects/kumar-lab/choij/mmpose/OF_dataset/merged_pose_annos_2019-06-26.h5'
 output_json_file = '/projects/kumar-lab/choij/mmpose/OF_dataset/' + str(dataset) + '-of.json'
 output_image_dir = '/projects/kumar-lab/choij/mmpose/OF_dataset/images/'

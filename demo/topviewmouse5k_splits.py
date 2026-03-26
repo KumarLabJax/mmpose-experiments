@@ -5,6 +5,10 @@ The script puts the openfield-Pranav-2018-08-20 dataset into the test set and th
 This allows for training on only the rest of the datasets to avoid data leakage from the openfield-Pranav-2018-08-20 dataset. Then we can test a zero-shot model on the openfield-Pranav-2018-08-20 dataset.
 The openfield-Pranav-2018-08-20 dataset is separated into their original test and train splits except they are separated out from the other datasets now.
 '''
+# -----------------------------------------------------------------------
+# NOTE: Paths below are set to internal cluster paths used during the
+# experiments. Update them for your environment.
+# -----------------------------------------------------------------------
 
 import json
 import random

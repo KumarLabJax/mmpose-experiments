@@ -1,9 +1,23 @@
-# Use this script to combine transformed OFA training data (27 kpt format) with Superanimals (topviewmouse5k) with 27 keypoints (0-padded for the extra keypoints)
-# Container: /projects/kumar-lab/choij/mmpose/mmpose.sif
+"""
+Combine OFA annotations (27-keypoint format) with SuperAnimals TopviewMouse5K annotations.
+
+Both datasets must already be in the 27-keypoint SuperAnimals format (OFA keypoints
+zero-padded). This script merges the image and annotation lists from both COCO JSON
+files into a single combined COCO JSON, adjusting image ID namespacing to avoid
+collisions. Run for train and validation splits separately.
+
+Input:  OFA 27-kpt COCO JSON, TopviewMouse5K COCO JSON
+Output: combined_ofa_superanimals_{train,validation}.json
+"""
 
 from pycocotools.coco import COCO
 import json
 
+# -----------------------------------------------------------------------
+# NOTE: Paths below are set to the internal cluster paths used during the
+# experiments described in the paper. Update these to point to your local
+# data if adapting this script for another environment.
+# -----------------------------------------------------------------------
 ''' Read in ofa annotations'''
 # File paths for train splits
 # ofa_27kpt_annotation_path = '/projects/kumar-lab/choij/mmpose/OF_dataset/27_kpts/train.json'

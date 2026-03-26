@@ -1,4 +1,7 @@
 #!/bin/bash
+# SLURM job script for training a top-down MMPose model on the maze dataset.
+# Submit with: sbatch training-mmpose.sh
+# Update the config_file.py path to point to the desired config in configs-maze-mouse/.
 #
 #SBATCH --job-name=mmpose-train-maze
 #

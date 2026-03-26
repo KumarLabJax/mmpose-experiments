@@ -2,12 +2,20 @@
 This script compares the performance of different models across different datasets on the OFA dataset gt.
 It generates plots for relative PCK, absolute PCK, and RMSE for each model and dataset combination.
 """
+# Produces: Figure 3 (cross-dataset OFA: OFA / Topview / OFA+Topview trained).
+# Depends on metric CSVs from compare-ofa-models.py — run that first.
 import pandas as pd
 import numpy as np
 import plotnine as p9
 import os
 import sys
 from models_utils import save_plot # Import save_plot utility
+
+# -----------------------------------------------------------------------
+# NOTE: Paths below are set to the internal cluster paths used during the
+# experiments described in the paper. Update these to point to your local
+# data if adapting this script for another environment.
+# -----------------------------------------------------------------------
 
 # --- Configuration ---
 CSV_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/pck_csv/'

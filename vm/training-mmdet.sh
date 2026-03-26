@@ -1,4 +1,7 @@
 #!/bin/bash
+# SLURM job script for training an MMDet object detector (YOLOv3) on the topview dataset.
+# Used to train the detector component of top-down pose pipelines.
+# Submit with: sbatch training-mmdet.sh
 #
 #SBATCH --job-name=mmdet-train-maze
 #

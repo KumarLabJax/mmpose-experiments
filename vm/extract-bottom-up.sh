@@ -1,4 +1,9 @@
 #!/bin/bash
+# SLURM array job script for running the full bottom-up inference pipeline on maze videos.
+# Downloads videos from Dropbox, runs maze-corner and mouse inference using the
+# bottom-up DEKR model, converts predictions to HDF5, and uploads results back.
+# Submit with: ./extract-bottom-up.sh /path/to/video_list.txt
+# The script self-submits as a SLURM array job when called from the command line.
 #
 #SBATCH --job-name=maze-analysis-pipeline
 #

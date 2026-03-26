@@ -1,3 +1,13 @@
+"""
+Split a COCO annotation JSON into train and validation sets by experiment ID.
+
+Groups images by their experiment number (parsed from the filename) and
+assigns whole experiments to train or validation to prevent data leakage
+across splits. Default ratio is 80% train / 20% validation.
+
+Input:  all_labels.json  (combined COCO annotation file)
+Output: train_split.json, val_split.json
+"""
 
 import json
 import numpy as np

@@ -1,4 +1,8 @@
 #!/bin/bash
+# Inference script for bottom-up DEKR model on a single video.
+# Used during evaluation to generate predictions for comparison with ground truth.
+# Usage: sbatch demo/evaluate.sh
+# NOTE: All paths below are set to internal cluster paths. Update them for your environment.
 #
 #SBATCH --job-name=mmpose-infer
 #

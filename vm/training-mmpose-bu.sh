@@ -1,4 +1,7 @@
 #!/bin/bash
+# SLURM job script for training the bottom-up DEKR model on the maze dataset.
+# Submit with: sbatch training-mmpose-bu.sh
+# Update the bu_config_file.py path to point to the desired DEKR config.
 #
 #SBATCH --job-name=mmpose-bu-train-maze
 #

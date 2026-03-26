@@ -4,6 +4,11 @@ It is used to visualize the PCK metric for a given keypoint and a given threshol
 This is not directly used in the ground-truth pipeline, but is useful for understanding the PCK metric and will be a panel in the paper.
 The script is hard-coded since it is just an example.
 """
+# Produces: Figure 1A (PCK evaluation schematic panel).
+# -----------------------------------------------------------------------
+# NOTE: img_path and output_svg_path below are set to internal cluster
+# paths used during the experiments. Update them for your environment.
+# -----------------------------------------------------------------------
 import cv2
 import numpy as np
 import pandas as pd

@@ -1,7 +1,23 @@
+"""
+Convert SLEAP inference CSV output to comparison CSV format.
+
+Reads the CSV export from SLEAP inference (which uses a different column layout
+than the ground-truth format) and reformats it into the standard per-keypoint CSV
+used by the evaluation scripts in ground-truth/. Reindexes frames to a full
+contiguous range to handle any gaps in SLEAP output.
+
+Input:  SLEAP inference CSV (leap-input-scaling.csv)
+Output: CSV file with per-keypoint predictions (model = 'sleap')
+"""
 
 import numpy as np
 import pandas as pd
 
+# -----------------------------------------------------------------------
+# NOTE: Paths below are set to the internal cluster paths used during the
+# experiments described in the paper. Update these to point to your local
+# data if adapting this script for another environment.
+# -----------------------------------------------------------------------
 input_csv_path = '/projects/kumar-lab/choij/maze-gt-evaluation/frames/results/leap-input-scaling.csv'
 output_csv_path = '/projects/kumar-lab/choij/maze-gt-evaluation/gt-data-frames/'
 

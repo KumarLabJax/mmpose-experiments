@@ -1,3 +1,10 @@
+# MMPose config: DeformableDETR on Maze-Mouse dataset (2 keypoints: nose, butt)
+# Part of the configs-maze-mouse/ experiment set.
+# See README.md for training instructions and path setup.
+# -----------------------------------------------------------------------
+# NOTE: data_root and annotation paths below are set to internal cluster
+# paths used during the experiments. Update them for your environment.
+# -----------------------------------------------------------------------
 _base_ = ['/projects/kumar-lab/choij/mmpose/mmdetection/configs/_base_/default_runtime.py']
 
 # Copied and pasted from _base_/datasets/coco_detection.py and modified. This was originally called in the _base_ list above.
@@ -205,15 +212,9 @@ train_cfg = dict(
 val_cfg = dict(type='ValLoop')
 test_cfg = dict(type='TestLoop')
 
-param_scheduler = [
-    dict(
-        type='MultiStepLR',
-        begin=0,
-        end=max_epochs,
-        by_epoch=True,
-        milestones=[40],
-        gamma=0.1)
-]
+# Intended schedule for this run was effectively constant LR: the previous milestone
+# was beyond `max_epochs`, so no decay was applied during training.
+param_scheduler = []
 
 # Added to save the best performing epoch
 default_hooks = dict(

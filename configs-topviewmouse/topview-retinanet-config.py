@@ -1,3 +1,10 @@
+# MMPose config: RetinaNet+pose on TopviewMouse5K dataset (27 keypoints, SuperAnimals format)
+# Part of the configs-topviewmouse/ experiment set.
+# See README.md for training instructions and path setup.
+# -----------------------------------------------------------------------
+# NOTE: data_root and annotation paths below are set to internal cluster
+# paths used during the experiments. Update them for your environment.
+# -----------------------------------------------------------------------
 _base_ = ['/projects/kumar-lab/choij/mmpose/mmdetection/configs/_base_/default_runtime.py', '/projects/kumar-lab/choij/mmpose/mmdetection/configs/retinanet/retinanet_tta.py']
 
 # grabbed code from _base_/datasets/coco_detection.py and removed from list above
@@ -81,9 +88,10 @@ optim_wrapper = dict(
     clip_grad=dict(max_norm=35, norm_type=2)) # also deleted another optim_wrapper that had no clip_grad which could also affect the loss
 
 # learning policy
+# Intended schedule for this run was effectively constant LR after warmup: the
+# previous MultiStepLR milestones were beyond `max_epochs`, so they never fired.
 param_scheduler = [
     dict(type='LinearLR', start_factor=0.1, by_epoch=False, begin=0, end=2000),
-    dict(type='MultiStepLR', by_epoch=True, milestones=[218, 246], gamma=0.1)
 ]
 
 # adjusted to save best model

@@ -1,3 +1,10 @@
+# MMPose config: DEKR (bottom-up) on TopviewMouse5K dataset (27 keypoints, SuperAnimals format)
+# Part of the configs-topviewmouse/ experiment set.
+# See README.md for training instructions and path setup.
+# -----------------------------------------------------------------------
+# NOTE: data_root and annotation paths below are set to internal cluster
+# paths used during the experiments. Update them for your environment.
+# -----------------------------------------------------------------------
 _base_ = ['/mmpose/configs/_base_/default_runtime.py']
 
 # runtime

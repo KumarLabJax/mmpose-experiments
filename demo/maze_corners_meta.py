@@ -1,3 +1,15 @@
+"""
+Dataset metadata definition for the maze corners dataset.
+
+Defines the MMPose dataset_info dict for the 4-keypoint maze corners dataset:
+top-left (tl), top-right (tr), bottom-right (br), bottom-left (bl). This dict
+is referenced by MMPose config files in configs-maze-corners/ that use a custom
+dataset class instead of the built-in COCO dataset. These models are trained and
+used as part of the batch inference pipeline (vm/extract-bottom-up.sh) to spatially
+normalize mouse positions within the maze, but corner detection accuracy is not
+reported in the manuscript.
+"""
+
 dataset_info = dict(
     dataset_name='MazeCorners',
     keypoint_info={

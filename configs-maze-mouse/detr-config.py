@@ -1,3 +1,13 @@
+# MMPose config: DETR on Maze-Mouse dataset (2 keypoints: nose, butt) — archival / explored but not reported
+# Initial testing showed low performance, and the model did not converge robustly on this small dataset.
+# We also tested the expected single-class setting (`num_classes=1`); performance remained poor, so this
+# plain DETR variant is kept here as an archival experiment rather than a recommended training config.
+# Part of the configs-maze-mouse/ experiment set.
+# See README.md for training instructions and path setup.
+# -----------------------------------------------------------------------
+# NOTE: data_root and annotation paths below are set to internal cluster
+# paths used during the experiments. Update them for your environment.
+# -----------------------------------------------------------------------
 _base_ = ['/projects/kumar-lab/choij/mmpose/mmdetection/configs/_base_/default_runtime.py']
 
 # dataset settings
@@ -188,7 +198,7 @@ model = dict(
     positional_encoding=dict(num_feats=128, normalize=True),
     bbox_head=dict(
         type='DETRHead',
-        num_classes=80,
+        num_classes=80,  # archival note: we also tested `num_classes=1`; plain DETR still underperformed here
         embed_dims=256,
         loss_cls=dict(
             type='CrossEntropyLoss',

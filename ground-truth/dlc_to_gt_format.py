@@ -1,7 +1,24 @@
+"""
+Convert DeepLabCut prediction output to comparison CSV format.
+
+Reads a DeepLabCut full-pickle prediction file (produced by deeplabcut.analyze_videos)
+and extracts per-frame nose, tail, and maze corner predictions into a per-keypoint
+CSV with columns: frame, keypoint, pos_x, pos_y, probability, model. DeepLabCut
+sometimes detects multiple instances per keypoint; this script keeps all detections.
+
+Input:  DLC full-pickle file (*_full.pickle)
+Output: CSV file with per-keypoint predictions (model = 'dlc')
+"""
 
 import deeplabcut
 import numpy as np
 import pandas as pd
+
+# -----------------------------------------------------------------------
+# NOTE: Paths below are set to the internal cluster paths used during the
+# experiments described in the paper. Update these to point to your local
+# data if adapting this script for another environment.
+# -----------------------------------------------------------------------
 
 # use _full pickle file as it includes the objects as well as individuals
 # deeplabcut.analyze_videos('/projects/kumar-lab/choij/maze-experiment-jaycee-2022-10-18/config.yaml', '/projects/kumar-lab/choij/maze-gt-evaluation/frames/ground_truth.mp4', videotype='.avi', auto_track=False)

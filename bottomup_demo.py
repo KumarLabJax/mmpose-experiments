@@ -1,4 +1,11 @@
 # Copyright (c) OpenMMLab. All rights reserved.
+"""
+Bottom-up pose estimation inference script (adapted from MMPose).
+
+Runs DEKR bottom-up inference on a single image or video, saving predictions
+as JSON. Used as the inference entrypoint in the batch pipeline (vm/extract-bottom-up.sh).
+Visualization is disabled for batch inference; only JSON prediction saving is used.
+"""
 import logging
 import mimetypes
 import os
@@ -34,6 +41,8 @@ def process_one_image(args,
     elif isinstance(img, np.ndarray):
         img = mmcv.bgr2rgb(img)
 
+    # Visualization disabled for batch inference — predictions are saved to JSON.
+    # Uncomment the block below to enable per-frame visualization:
     # if visualizer is not None:
     #     visualizer.add_datasample(
     #         'result',
@@ -106,9 +115,7 @@ def main():
     assert args.show or (args.output_root != '')
     assert args.input != ''
 
-    output_file = None
-    # if args.output_root:
-    #     mmengine.mkdir_or_exist(args.output_root)
+    output_file = None  # Video output disabled; only JSON prediction saving is used.
 
     if args.save_predictions:
         assert args.output_root != ''

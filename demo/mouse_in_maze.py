@@ -1,3 +1,12 @@
+"""
+Dataset metadata definition for the mouse-in-maze dataset.
+
+Defines the MMPose dataset_info dict for the 2-keypoint mouse pose dataset:
+nose (id=0) and butt (id=1), connected by a single skeleton link. This dict
+is referenced by MMPose config files in configs-maze-mouse/ that use a custom
+dataset class instead of the built-in COCO dataset.
+"""
+
 dataset_info = dict(
     dataset_name='MouseInMaze',
     keypoint_info={

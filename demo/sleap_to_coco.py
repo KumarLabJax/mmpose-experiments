@@ -1,3 +1,15 @@
+"""
+Convert SLEAP annotations (.slp) to COCO-format JSON for MMPose training.
+
+Reads a SLEAP label file containing keypoint annotations, associates each
+frame with its bounding box from an existing COCO bbox JSON, and writes a
+COCO-format annotation file (images + annotations + categories). Supports
+both the maze-corners and mouse-in-maze datasets by switching the input
+.slp file path.
+
+Input:  SLEAP .slp file, existing bounding box COCO JSON
+Output: COCO JSON with keypoint annotations
+"""
 
 import sleap
 import os
@@ -7,6 +19,11 @@ import skimage.io as io
 from pycocotools.coco import COCO
 import pandas as pd
 
+# -----------------------------------------------------------------------
+# NOTE: Paths below are set to the internal cluster paths used during the
+# experiments described in the paper. Update these to point to your local
+# data if adapting this script for another environment.
+# -----------------------------------------------------------------------
 labels = sleap.load_file("/projects/kumar-lab/choij/sleap-maze/maze_only.slp")
 # labels = sleap.load_file("/projects/kumar-lab/choij/sleap-maze/mouse_only.slp")
 
@@ -101,7 +118,6 @@ combined_df = pd.merge(left=df_bbox_maze, right=df_keypoints,left_on='file_name'
 # Initialize lists and variables
 images = []
 annotations = []
-annotatation_id = 0
 # Process each row in combined_df
 for index, row in combined_df.iterrows():
 	final_keypoints = [

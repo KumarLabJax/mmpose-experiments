@@ -1,9 +1,25 @@
+"""
+Export maze ground-truth keypoints from a SLEAP .slp file to comparison CSV format.
+
+Reads the manually annotated SLEAP ground-truth label file for the maze dataset
+and writes a per-keypoint CSV with columns: frame, keypoint, pos_x, pos_y,
+probability, model. This CSV serves as the ground-truth reference against which
+all model predictions are compared.
+
+Input:  maze-gt.slp  (SLEAP ground-truth label file)
+Output: CSV file with per-keypoint ground-truth positions
+"""
 
 import sleap
 import pandas as pd
 import numpy as np
 
 
+# -----------------------------------------------------------------------
+# NOTE: Paths below are set to the internal cluster paths used during the
+# experiments described in the paper. Update these to point to your local
+# data if adapting this script for another environment.
+# -----------------------------------------------------------------------
 labels = sleap.load_file("/projects/kumar-lab/choij/maze-gt-evaluation/maze-gt.slp")
 
 

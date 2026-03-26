@@ -18,17 +18,16 @@ Requirements:
     All input CSV files must be in the common format from upstream scripts.
     The ground truth file and model data files must exist in the specified directories.
 """
+# Pipeline step: produces per-condition OFA plots and metric CSVs (results_ofa_*.csv) read by compare-datasets-ofa.py (Figure 3).
 import pandas as pd
 import numpy as np
 import scipy
-import plotnine as p9
 import os
 import sys
 # Import necessary functions from models_utils
 from models_utils import (
     # General utilities
     read_in_data,
-    save_plot,
     load_all_models,
     
     # OFA-specific functions
@@ -47,6 +46,12 @@ from models_utils import (
     calculate_rmse,
     create_comparison_plots
 )
+
+# -----------------------------------------------------------------------
+# NOTE: Paths below are set to the internal cluster paths used during the
+# experiments described in the paper. Update these to point to your local
+# data if adapting this script for another environment.
+# -----------------------------------------------------------------------
 
 # --- Configuration ---
 # Original data directory

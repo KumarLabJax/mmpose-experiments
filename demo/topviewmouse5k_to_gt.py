@@ -1,7 +1,24 @@
+"""
+Convert MMPose inference results (TopviewMouse5K) to comparison CSV format.
+
+Iterates over all MMPose output JSON files in a results directory and flattens
+them into a single per-keypoint CSV with columns: frame, keypoint, pos_x, pos_y,
+probability, model. This CSV is the input format expected by the evaluation
+scripts in ground-truth/.
+
+Input:  Directory of MMPose results JSON files (one per video/experiment)
+Output: Single CSV file with per-keypoint predictions across all inputs
+"""
 
 import json
 import pandas as pd
 import os
+
+# -----------------------------------------------------------------------
+# NOTE: Paths below are set to the internal cluster paths used during the
+# experiments described in the paper. Update these to point to your local
+# data if adapting this script for another environment.
+# -----------------------------------------------------------------------
 
 # Set up paths
 json_dir = '/projects/kumar-lab/choij/mmpose/TopviewMouse5K/openfield_images_test_split/results/'

@@ -7,6 +7,7 @@ It calculates PCK metrics, RMSE, and produces comparison plots including speed v
 Usage:
     python compare-topview-models.py
 """
+# Pipeline step: produces TopviewMouse5K comparison plots and metric CSVs (results_topview_*.csv).
 import pandas as pd
 import numpy as np
 import os
@@ -14,7 +15,6 @@ import sys
 from models_utils import (
     # General utilities
     read_in_data,
-    save_plot,
     
     # Topview-specific functions
     filter_keypoints_topview,
@@ -28,8 +28,14 @@ from models_utils import (
     create_comparison_plots
 )
 
+# -----------------------------------------------------------------------
+# NOTE: Paths below are set to the internal cluster paths used during the
+# experiments described in the paper. Update these to point to your local
+# data if adapting this script for another environment.
+# -----------------------------------------------------------------------
+
 # --- Configuration ---
-# Data directory 
+# Data directory
 DATA_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/gt-data-frames/topview/'
 OUTPUT_PLOT_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/plots/'
 OUTPUT_CSV_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/pck_csv/'

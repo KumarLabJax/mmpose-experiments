@@ -1,9 +1,24 @@
-# Use this script to combine the maze annotations with the superanimals annotations
-# Container: /projects/kumar-lab/choij/mmpose/mmpose.sif
+"""
+Combine maze COCO annotations with SuperAnimals TopviewMouse5K annotations.
+
+The maze annotations (2 keypoints: nose, tail base) are first reformatted to the
+27-keypoint SuperAnimals skeleton (unmapped keypoints zero-padded), then merged
+with the TopviewMouse5K COCO JSON. The resulting combined dataset is used to train
+models with SuperAnimals-style data augmentation. Run for train and val splits
+separately by toggling the commented/uncommented path blocks below.
+
+Input:  Maze COCO JSON, SuperAnimals TopviewMouse5K COCO JSON
+Output: combined_{train,val}_split.json
+"""
 
 from pycocotools.coco import COCO
 import json
 
+# -----------------------------------------------------------------------
+# NOTE: Paths below are set to the internal cluster paths used during the
+# experiments described in the paper. Update these to point to your local
+# data if adapting this script for another environment.
+# -----------------------------------------------------------------------
 ''' Read in maze annotations'''
 # File paths for train splits
 # original_maze_annotation_path = '/projects/kumar-lab/choij/mmpose/coco-format/annotations/train_split.json'

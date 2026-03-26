@@ -2,12 +2,20 @@
 This script compares the performance of different models across different datasets on the maze dataset gt.
 It generates plots for relative PCK, absolute PCK, and RMSE for each model and dataset combination.
 """
+# Produces: Figure 2 (cross-dataset maze: Maze / Topview / Maze+Topview trained).
+# Depends on metric CSVs from compare-models.py and compare-topview-maze.py — run those first.
 import pandas as pd
 import numpy as np
 import plotnine as p9
 import os
 import sys
-from models_utils import save_plot, read_in_data, read_in_dlc, nose_butt_extract, calculate_pixel_error, compute_pck_for_thresholds, get_gt_body_lengths # Import save_plot utility and additional functions
+from models_utils import save_plot
+
+# -----------------------------------------------------------------------
+# NOTE: Paths below are set to the internal cluster paths used during the
+# experiments described in the paper. Update these to point to your local
+# data if adapting this script for another environment.
+# -----------------------------------------------------------------------
 
 # --- Configuration ---
 CSV_DIR = '/projects/kumar-lab/choij/maze-gt-evaluation/pck_csv/'
@@ -310,19 +318,8 @@ def main():
             all_data = pd.concat(all_pck_rel_dfs, ignore_index=True)
             maze_on_maze_data = all_data[all_data['Dataset'] == 'Maze Trained'].copy()
             
-            # Create extended model list for single panel plot (includes SLEAP and DLC)
-            extended_models = [
-                'td_defdetr_hrnet',
-                'td_defdetr_deeppose',
-                'td_retinanet_hrnet',
-                'td_retinanet_deeppose',
-                'td_yolo_hrnet',
-                'td_yolo_deeppose',
-                'bu_dekr',
-                'dlc',
-                'sleap'
-            ]
-            # Change model order for legend: HRNet before DeepPose
+            # Extended model list for single panel plot (MODELS_TO_COMPARE + SLEAP and DLC)
+            extended_models = MODELS_TO_COMPARE + ['dlc', 'sleap']
             custom_model_order = extended_models
             maze_on_maze_data['Model'] = pd.Categorical(maze_on_maze_data['Model'], categories=custom_model_order, ordered=True)
             
