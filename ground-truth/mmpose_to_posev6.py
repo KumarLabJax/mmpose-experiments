@@ -182,14 +182,22 @@ def convert(prediction_json: Path, template_pose: Path, out_file: Path):
 
         new_points = np.zeros((num_frames_pred, 1, num_keypoints, 2), dtype=np.float64)
         new_confidence = np.zeros((num_frames_pred, 1, num_keypoints), dtype=np.float64)
-        new_id_mask = np.zeros((num_frames_pred, 1), dtype=bool)
+        # id_mask is a numpy MASKED-ARRAY mask (see pose_est_v4.py's
+        # np.ma.array(instance_embed_id, mask=id_mask)): True means EXCLUDED/invalid,
+        # False means INCLUDED/valid -- the opposite of the more intuitive "True =
+        # present" reading. Default to True (masked/invalid) and only clear it to
+        # False for frames where we actually found a detection. Getting this backwards
+        # (as an earlier version of this script did) makes every detected frame look
+        # masked-out, so np.max(np.ma.array(...)) over an all-masked array yields no
+        # valid identities at all -- confirmed via pose_est.identities coming back [].
+        new_id_mask = np.ones((num_frames_pred, 1), dtype=bool)
 
         frames_with_no_instance = 0
         for i, frame_entry in enumerate(instance_info):
             instances = frame_entry.get("instances", [])
             if not instances:
                 frames_with_no_instance += 1
-                continue  # leave zeros, id_mask stays False for this frame
+                continue  # leave zeros, id_mask stays True (masked/invalid) for this frame
 
             best = max(instances, key=lambda inst: float(np.mean(inst["keypoint_scores"])))
             kpts = np.asarray(best["keypoints"])          # (num_source_keypoints, 2), (x, y)
@@ -199,13 +207,13 @@ def convert(prediction_json: Path, template_pose: Path, out_file: Path):
                 new_points[i, 0, j, 0] = kpts[src_idx, 0]
                 new_points[i, 0, j, 1] = kpts[src_idx, 1]
                 new_confidence[i, 0, j] = scores[src_idx]
-            new_id_mask[i, 0] = True
+            new_id_mask[i, 0] = False
 
         if frames_with_no_instance:
             print(
                 f"WARNING: {frames_with_no_instance}/{num_frames_pred} frames had no "
-                f"detected instance in {prediction_json.name} -- id_mask set False, "
-                f"points/confidence left at zero for those frames.",
+                f"detected instance in {prediction_json.name} -- id_mask left True "
+                f"(masked/invalid), points/confidence left at zero for those frames.",
                 file=sys.stderr,
             )
 
