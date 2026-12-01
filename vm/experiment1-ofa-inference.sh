@@ -17,7 +17,7 @@
 # behavior_project_folders/<behavior>/*.avi files).
 #
 #SBATCH --job-name=exp1-ofa-inference
-#SBATCH --time=08:00:00
+#SBATCH --time=06:00:00
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=6
 #SBATCH --gres=gpu:1
