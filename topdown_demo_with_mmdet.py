@@ -103,7 +103,7 @@ def inference_topdown(model: nn.Module,
         # collate data list into a batch, which is a dict with following keys:
         # batch['inputs']: a list of input images
         # batch['data_samples']: a list of :obj:`PoseDataSample`
-        batch = pseudo_collate([(data_list,data_list)])
+        batch = pseudo_collate(data_list)
         with torch.no_grad():
             results = model.test_step(batch)
     else:
